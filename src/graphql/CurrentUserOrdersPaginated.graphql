@@ -5,6 +5,7 @@ query CurrentUserOrdersPaginated($first: Int, $after: String, $languageCode: Lan
 			edges {
 				node {
 					...OrderDetails
+					...BuyAgainOrder
 				}
 				cursor
 			}

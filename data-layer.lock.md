@@ -38,6 +38,7 @@ Rows are keyed by file and enclosing function, not line, so formatting does not 
 | mutate           | CheckoutLinesUpdateDocument             | —                                             | src/app/actions.ts › updateCartLineQuantity                                                   |
 | rawMutation      | —                                       | —                                             | src/app/api/auth/register/route.ts › POST                                                     |
 | rawMutation      | —                                       | —                                             | src/app/api/auth/reset-password/route.ts › POST                                               |
+| mutate           | BuyAgainAddDocument                     | —                                             | src/app/buy-again/actions.ts › buyAgain                                                       |
 | mutate           | checkoutMetadataUpdateDocument          | —                                             | src/checkout/lib/server/enrich-commerce-context.ts › enrichCheckoutCommerceContext            |
 | liveQuery        | checkoutCommerceContextDocument         | —                                             | src/checkout/lib/server/enrich-commerce-context.ts › readCheckoutMetadata                     |
 | liveQuery        | channelQueryDocument                    | —                                             | src/checkout/lib/server/fetch-channel-countries.ts › fetchChannelCountriesOnServer            |
