@@ -1,0 +1,29 @@
+fragment BuyAgainOrder on Order {
+	channel {
+		slug
+	}
+	lines {
+		id
+		productName
+		variantName
+		quantity
+		variant {
+			id
+			quantityAvailable
+			product {
+				isAvailableForPurchase
+			}
+		}
+	}
+}
+
+mutation BuyAgainAdd($id: ID!, $line: CheckoutLineInput!) {
+	checkoutLinesAdd(id: $id, lines: [$line]) {
+		checkout {
+			id
+		}
+		errors {
+			code
+		}
+	}
+}
