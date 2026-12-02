@@ -9,6 +9,9 @@ query ProductListByCollectionProducts(
 	$sortBy: ProductOrder
 	$filter: ProductFilterInput
 	$where: ProductWhereInput
+	# False when the caller already has the total for these filters. Saleor counts the
+	# whole filtered set for `totalCount`, so skipping it saves that query.
+	$withTotal: Boolean = true
 ) {
 	collection(slug: $slug, channel: $channel) {
 		products(
@@ -32,7 +35,7 @@ query ProductListByCollectionProducts(
 				startCursor
 				endCursor
 			}
-			totalCount
+			totalCount @include(if: $withTotal)
 		}
 	}
 }

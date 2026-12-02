@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
 	applyListingSearchParams,
 	isCanonicalListingView,
+	listingTotalKey,
 	listingViewFromSearchParams,
+	parseKnownTotal,
 } from "./listing-query";
 
 describe("isCanonicalListingView", () => {
@@ -53,5 +55,35 @@ describe("applyListingSearchParams", () => {
 		expect(target.get("slug")).toBe("shoes");
 		expect(target.get("colors")).toBe("blue");
 		expect(target.get("sort")).toBeNull();
+	});
+});
+
+describe("listingTotalKey", () => {
+	it("ignores sort and paging, which do not change the total", () => {
+		const base = listingTotalKey({ colors: "blue" });
+		expect(listingTotalKey({ colors: "blue", sort: "price_asc" })).toBe(base);
+		expect(listingTotalKey({ colors: "blue", cursor: "WyIxIl0=", direction: "prev" })).toBe(base);
+		expect(listingTotalKey({ colors: "blue", page: "3" })).toBe(base);
+	});
+
+	it("changes with filters and search text", () => {
+		const base = listingTotalKey({ colors: "blue" });
+		expect(listingTotalKey({ colors: "red" })).not.toBe(base);
+		expect(listingTotalKey({ colors: "blue", sizes: "m" })).not.toBe(base);
+		expect(listingTotalKey({ colors: "blue", query: "tee" })).not.toBe(base);
+		expect(listingTotalKey({})).toBe("");
+	});
+});
+
+describe("parseKnownTotal", () => {
+	it("accepts a non-negative integer", () => {
+		expect(parseKnownTotal("0")).toBe(0);
+		expect(parseKnownTotal("1234")).toBe(1234);
+	});
+
+	it("ignores anything else, so the server counts", () => {
+		for (const raw of [null, "", "-1", "1.5", "12abc", "1e3", "99999999999999999999"]) {
+			expect(parseKnownTotal(raw)).toBeUndefined();
+		}
 	});
 });
