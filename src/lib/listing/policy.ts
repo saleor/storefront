@@ -28,17 +28,26 @@ async function loadCachedTtl(providerId: string, query: ListingQuery): Promise<L
 	return getListingProvider(providerId).load(query);
 }
 
+function withoutKnownTotal(query: ListingQuery): ListingQuery {
+	const copy = { ...query };
+	delete copy.knownTotal;
+	return copy;
+}
+
 /**
  * Listing data for one query. The provider is chosen from the surface.
  * The query is normalized to the provider's sorts and pagination before the cache key.
  * Canonical category, collection, and all-products grids are cached.
  * Search, filters, and cursors are live so a provider cannot explode the cache key space.
+ * A cached entry always carries its own total: `knownTotal` is dropped before the cache
+ * key, so one shopper's count is never stored for everyone.
  */
 export async function loadListing(input: ListingQuery): Promise<ListingResult | null> {
 	const provider = listingProviderFor(input.surface.kind);
 	const query = normalizeListingQuery(provider, input);
 	const mode = listingFetchMode(query, provider);
-	if (mode === "cached-saleor") return loadCachedSaleor(provider.id, query);
-	if (mode === "cached-ttl") return loadCachedTtl(provider.id, query);
-	return provider.load(query);
+	if (mode === "live") return provider.load(query);
+	const cacheable = withoutKnownTotal(query);
+	if (mode === "cached-saleor") return loadCachedSaleor(provider.id, cacheable);
+	return loadCachedTtl(provider.id, cacheable);
 }

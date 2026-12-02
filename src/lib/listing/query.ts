@@ -31,6 +31,7 @@ export function listingQueryFromInput(input: {
 	slug?: string;
 	view: ListingViewParams;
 	pageSize?: number;
+	knownTotal?: number;
 }): ListingQuery | null {
 	const view = listingViewFromRecord(input.view);
 	const selections: Record<string, string[]> = {};
@@ -87,5 +88,6 @@ export function listingQueryFromInput(input: {
 		sort: canonicalSortId(typeof view.sort === "string" ? view.sort : undefined),
 		page,
 		pageSize: input.pageSize ?? ProductsPerPage,
+		...(input.knownTotal !== undefined ? { knownTotal: input.knownTotal } : {}),
 	};
 }
