@@ -15,6 +15,11 @@
 	html {
 		scroll-behavior: smooth;
 	}
+	/* WCAG 2.4.11 Focus Not Obscured: the browse header is sticky, so keep keyboard focus
+	 * (and in-page anchor jumps) from scrolling items underneath it. */
+	html:has(#storefront-header) {
+		scroll-padding-top: var(--header-height);
+	}
 	body {
 		background-color: oklch(var(--background));
 		color: oklch(var(--foreground));
