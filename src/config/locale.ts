@@ -74,6 +74,12 @@ export const LOCALE_DEFINITIONS = {
 		htmlLang: "ko",
 		ogLocale: "ko_KR",
 	},
+	tr: {
+		bcp47: "tr-TR",
+		graphqlLanguageCode: "TR",
+		htmlLang: "tr",
+		ogLocale: "tr_TR",
+	},
 } as const satisfies Record<string, LocaleDefinition>;
 
 function parseEnvLocaleList(raw: string | undefined): LocaleSlug[] | null {
