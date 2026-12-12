@@ -48,7 +48,7 @@
 	/* --- Semantic --- */
 	--destructive: 0.55 0.2 25;
 	--destructive-foreground: 0.98 0 0;
-	--success: 0.55 0.15 145;
+	--success: 0.52 0.15 145; /* 0.52 keeps text-success ≥ 4.5:1 on the page (WCAG 1.4.3) */
 	--success-foreground: 0.98 0 0;
 	--bestseller: 0.56 0.084 68; /* Bronze outline (~#8B6B3D) — bestseller badge */
 
