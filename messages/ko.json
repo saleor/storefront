@@ -142,7 +142,8 @@
 			"languageDescription": "사이트 문구 및 표시 형식",
 			"marketTitle": "지역",
 			"marketDescription": "통화, 세금 및 배송"
-		}
+		},
+		"skipToContent": "본문으로 건너뛰기"
 	},
 	"account": {
 		"metadata": {

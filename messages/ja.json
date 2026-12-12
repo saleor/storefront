@@ -151,7 +151,8 @@
 			"languageDescription": "サイトの文言と表示形式",
 			"marketTitle": "マーケット",
 			"marketDescription": "通貨・税・配送"
-		}
+		},
+		"skipToContent": "メインコンテンツへスキップ"
 	},
 	"account": {
 		"metadata": {

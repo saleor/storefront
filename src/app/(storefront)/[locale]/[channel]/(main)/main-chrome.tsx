@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense } from "react";
 import { Footer } from "@/ui/components/footer";
+import { MAIN_CONTENT_ID } from "@/ui/components/nav/components/main-content-id";
 import { BrowseHeaderFrame } from "./browse-header-frame";
 import { type BrowseRouteParams } from "./browse-chrome-slots";
 
@@ -53,7 +54,10 @@ export function MainChrome({ params, children }: { params: BrowseRouteParams; ch
 		<>
 			<BrowseHeaderFrame params={params} />
 			<div className="flex min-h-[calc(100dvh-var(--chrome-offset))] flex-col">
-				<main className="flex-1">{children}</main>
+				{/* tabIndex -1 so the skip link moves focus (not just scroll) in every browser. */}
+				<main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 focus:outline-none">
+					{children}
+				</main>
 				<Suspense fallback={<FooterSkeleton />}>
 					<FooterSlot params={params} />
 				</Suspense>

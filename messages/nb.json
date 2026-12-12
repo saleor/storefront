@@ -151,7 +151,8 @@
 			"languageDescription": "Tekst og formatering",
 			"marketTitle": "Marked",
 			"marketDescription": "Valuta, avgifter og frakt"
-		}
+		},
+		"skipToContent": "Hopp til hovedinnhold"
 	},
 	"account": {
 		"metadata": {
