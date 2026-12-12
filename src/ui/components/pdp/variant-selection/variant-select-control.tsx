@@ -77,7 +77,7 @@ export function VariantSelectControl({
 												: undefined
 								}
 								className={cn(
-									isIncompatible && !isOutOfStock && "text-muted-foreground/55",
+									isIncompatible && !isOutOfStock && "text-muted-foreground",
 									isOutOfStock && "line-through opacity-50",
 								)}
 							>

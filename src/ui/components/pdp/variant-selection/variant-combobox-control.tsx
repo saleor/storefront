@@ -135,7 +135,7 @@ export function VariantComboboxControl({
 									"gap-3 py-2.5",
 									/* Committed selection stays quiet; keyboard highlight (data-selected) is muted — never inverted slabs */
 									isSelected && "font-medium",
-									isIncompatible && !isSelected && "text-muted-foreground/55",
+									isIncompatible && !isSelected && "text-muted-foreground",
 									isOutOfStock && "line-through",
 								)}
 							>
