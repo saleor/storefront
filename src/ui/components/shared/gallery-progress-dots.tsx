@@ -22,11 +22,13 @@ export function GalleryProgressDots({
 	if (count <= 1) return null;
 
 	return (
-		<div className={cn("flex items-center justify-center gap-1.5", className)} role="group">
+		<div className={cn("flex items-center justify-center", className)} role="group">
 			{Array.from({ length: count }).map((_, index) => {
 				const isActive = activeIndex === index;
 
 				return (
+					// The visible pill stays small; the button around it is a 24px hit area so
+					// adjacent dots meet WCAG 2.5.8 Target Size (Minimum).
 					<button
 						key={index}
 						type="button"
@@ -35,12 +37,20 @@ export function GalleryProgressDots({
 						aria-label={getAriaLabel(index + 1)}
 						aria-current={isActive ? "true" : undefined}
 						className={cn(
-							"h-2 rounded-full transition-all",
-							isActive ? "w-5 bg-foreground" : "w-2 bg-border",
-							onSelect && !isActive && "hover:bg-muted-foreground",
+							"group/dot flex h-6 min-w-6 items-center justify-center rounded-full",
+							"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 							!onSelect && "cursor-default",
 						)}
-					/>
+					>
+						<span
+							aria-hidden="true"
+							className={cn(
+								"h-2 rounded-full transition-all",
+								isActive ? "w-5 bg-foreground" : "w-2 bg-border",
+								onSelect && !isActive && "group-hover/dot:bg-muted-foreground",
+							)}
+						/>
+					</button>
 				);
 			})}
 		</div>
