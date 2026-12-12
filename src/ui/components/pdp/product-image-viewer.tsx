@@ -35,6 +35,10 @@ export function ProductImageViewer({
 	const t = useTranslations("pdp.zoom");
 	const [index, setIndex] = React.useState(initialIndex);
 	const transformRef = React.useRef<ReactZoomPanPinchRef>(null);
+	const contentRef = React.useRef<HTMLDivElement>(null);
+	// The viewer has no Radix <DialogTrigger>, so Radix can't restore focus by itself:
+	// remember the gallery button that opened it and return focus there on close.
+	const returnFocusRef = React.useRef<HTMLElement | null>(null);
 
 	const image = images[index];
 	const hasMultiple = images.length > 1;
@@ -82,10 +86,23 @@ export function ProductImageViewer({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
+				ref={contentRef}
 				fullscreen
-				className="border-0 bg-background p-0 shadow-none"
-				onOpenAutoFocus={(event) => event.preventDefault()}
-				onCloseAutoFocus={(event) => event.preventDefault()}
+				className="border-0 bg-background p-0 shadow-none focus:outline-none"
+				onOpenAutoFocus={(event) => {
+					// Focus the dialog itself (not the close button) so screen readers announce
+					// the title without a focus ring flashing on open.
+					event.preventDefault();
+					returnFocusRef.current =
+						document.activeElement instanceof HTMLElement ? document.activeElement : null;
+					contentRef.current?.focus({ preventScroll: true });
+				}}
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					const returnTo = returnFocusRef.current;
+					returnFocusRef.current = null;
+					if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+				}}
 			>
 				<DialogTitle className="sr-only">{t("title", { productName })}</DialogTitle>
 				<DialogDescription className="sr-only">{alt}</DialogDescription>
