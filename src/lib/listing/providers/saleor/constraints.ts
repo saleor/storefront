@@ -39,11 +39,22 @@ function resolveFacetSelections(params: ListingFilterParams): AttributeFacetSele
 	return facetSelections;
 }
 
-function parsePriceRange(priceRange: string): { gte: number; lte?: number } {
+/**
+ * A price band matches when the product's price range overlaps it, as the card shows it.
+ * Saleor's `price` filter reads the undiscounted variant price, so a discounted size
+ * (base 120, sold at 72) would never reach the 50–100 band. Saleor cannot filter on
+ * per-variant discounted prices, so the range is bounded with what it can filter:
+ * - lower end: `minimalPrice`, the lowest variant price after discounts (exact);
+ * - upper end: `price`, any variant's base price (can overshoot a discounted variant).
+ */
+function parsePriceRange(priceRange: string): { minimalPriceLte?: number; priceGte?: number } {
 	const [minStr, maxStr] = priceRange.split("-");
 	const min = parseFloat(minStr ?? "") || 0;
-	const max = maxStr ? parseFloat(maxStr) : undefined;
-	return { gte: min, ...(max !== undefined && !Number.isNaN(max) ? { lte: max } : {}) };
+	const max = maxStr ? parseFloat(maxStr) : Number.NaN;
+	return {
+		...(Number.isNaN(max) ? {} : { minimalPriceLte: max }),
+		...(min > 0 ? { priceGte: min } : {}),
+	};
 }
 
 function facetAttributeSlugs(facet: PlpFacetConfig): string[] {
@@ -82,10 +93,9 @@ function buildWhereConstraints(
 		clauses.push({ category: { oneOf: params.categoryIds } });
 	}
 	if (params.priceRange) {
-		const { gte, lte } = parsePriceRange(params.priceRange);
-		clauses.push({
-			price: { range: { gte, ...(lte !== undefined ? { lte } : {}) } },
-		});
+		const { minimalPriceLte, priceGte } = parsePriceRange(params.priceRange);
+		if (minimalPriceLte !== undefined) clauses.push({ minimalPrice: { range: { lte: minimalPriceLte } } });
+		if (priceGte !== undefined) clauses.push({ price: { range: { gte: priceGte } } });
 	}
 	const attributeWhere = buildAttributeWhereInput(facets);
 	if (attributeWhere) clauses.push(attributeWhere);
@@ -104,9 +114,15 @@ export function buildFilterVariables(params: {
 		hasFilter = true;
 	}
 	if (params.priceRange) {
-		const { gte, lte } = parsePriceRange(params.priceRange);
-		filter.price = { gte, ...(lte !== undefined ? { lte } : {}) };
-		hasFilter = true;
+		const { minimalPriceLte, priceGte } = parsePriceRange(params.priceRange);
+		if (minimalPriceLte !== undefined) {
+			filter.minimalPrice = { lte: minimalPriceLte };
+			hasFilter = true;
+		}
+		if (priceGte !== undefined) {
+			filter.price = { gte: priceGte };
+			hasFilter = true;
+		}
 	}
 	return hasFilter ? filter : undefined;
 }

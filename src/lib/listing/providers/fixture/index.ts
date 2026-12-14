@@ -68,7 +68,8 @@ function inSurface(item: FixtureItem, query: ListingQuery): boolean {
 function matchesRange(item: FixtureItem, query: ListingQuery): boolean {
 	const price = query.range?.price;
 	if (!price) return true;
-	if (price.min != null && item.card.price < price.min) return false;
+	// Overlap with the card's range, like the Saleor provider.
+	if (price.min != null && (item.card.priceStop ?? item.card.price) < price.min) return false;
 	if (price.max != null && item.card.price > price.max) return false;
 	return true;
 }

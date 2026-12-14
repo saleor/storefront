@@ -29,7 +29,7 @@
 		"src/lib/listing/payload.ts": "fe638d1e5b315638216d2b5c061bafadc2122d9a4c3e0b8b66629deb73cbd16f",
 		"src/lib/listing/policy.ts": "0bd21c24318b06fd116cff3f35748abe299e89968073609abed41ae13157e7f8",
 		"src/lib/listing/provider.ts": "28f97d1a2b964ee68a907dcdd1961e74d60f149058c33904ed410b2232bfce8b",
-		"src/lib/listing/providers/saleor/constraints.ts": "662462b5ff8987e56e7f54ed922af94ff0f0cd26fc9ea4a907918f9af4849c20",
+		"src/lib/listing/providers/saleor/constraints.ts": "4560272b5c8b8011ae8cc34b59fe6870eb6626da6623f70c88819a3ecd06e30a",
 		"src/lib/listing/providers/saleor/index.ts": "54e1e9fffd1b2ad2571c5fb06a15c5f295f208b20db45cea6408a4f5be43bc06",
 		"src/lib/listing/providers/saleor/sample-facets.ts": "00ce336d7631eeb88aa0c3cae4da70271bd0ff6b6cf6d3838dcbfbbcfccee030",
 		"src/lib/listing/providers/saleor/to-card.ts": "746cff6c843ca5bab213413089a84e96157e603902d401394f80190d350eb890",

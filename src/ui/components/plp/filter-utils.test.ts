@@ -36,7 +36,15 @@ describe("buildFilterVariables", () => {
 
 	it("builds price range filter with min and max", () => {
 		const result = buildFilterVariables({ priceRange: "50-100" });
-		expect(result).toEqual({ price: { gte: 50, lte: 100 } });
+		expect(result).toEqual({ minimalPrice: { lte: 100 }, price: { gte: 50 } });
+	});
+
+	it("bounds the band by the discounted minimum, so a discounted size reaches a lower band", () => {
+		// Variants base 120, one size sold at 72: Saleor `minimalPrice` is 72, `price` sees 120.
+		// 50–100 must match (72 ≤ 100, 120 ≥ 50); `price ≤ 100` would have dropped it.
+		const result = buildFilterVariables({ priceRange: "50-100" });
+		expect(result?.price).not.toHaveProperty("lte");
+		expect(result?.minimalPrice).toEqual({ lte: 100 });
 	});
 
 	it("builds price range filter with min only (open-ended)", () => {
@@ -46,7 +54,7 @@ describe("buildFilterVariables", () => {
 
 	it("builds price range filter with 0 min", () => {
 		const result = buildFilterVariables({ priceRange: "0-50" });
-		expect(result).toEqual({ price: { gte: 0, lte: 50 } });
+		expect(result).toEqual({ minimalPrice: { lte: 50 } });
 	});
 
 	it("combines category and price filters", () => {
@@ -56,7 +64,8 @@ describe("buildFilterVariables", () => {
 		});
 		expect(result).toEqual({
 			categories: ["cat-1"],
-			price: { gte: 50, lte: 100 },
+			minimalPrice: { lte: 100 },
+			price: { gte: 50 },
 		});
 	});
 
@@ -119,7 +128,8 @@ describe("buildProductListingConstraints", () => {
 		expect(result).toEqual({
 			filter: {
 				categories: ["cat-1"],
-				price: { gte: 50, lte: 100 },
+				minimalPrice: { lte: 100 },
+				price: { gte: 50 },
 			},
 		});
 		expect(result.where).toBeUndefined();
@@ -139,13 +149,14 @@ describe("buildProductListingConstraints", () => {
 
 	it("ANDs price into where when facets are selected", () => {
 		const result = buildProductListingConstraints({
-			priceRange: "0-200",
+			priceRange: "50-200",
 			sizes: ["43"],
 		});
 		expect(result.filter).toBeUndefined();
 		expect(result.where).toEqual({
 			AND: [
-				{ price: { range: { gte: 0, lte: 200 } } },
+				{ minimalPrice: { range: { lte: 200 } } },
+				{ price: { range: { gte: 50 } } },
 				{
 					OR: [
 						{ attributes: [{ slug: "size", values: ["43"] }] },

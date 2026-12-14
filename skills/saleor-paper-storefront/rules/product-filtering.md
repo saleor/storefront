@@ -15,7 +15,7 @@ Product list filtering and sorting. Attribute facets (colors/sizes/…) are **se
 | Filter          | Processing     | Mechanism                                                                |
 | --------------- | -------------- | ------------------------------------------------------------------------ |
 | **Categories**  | ✅ Server-side | `ProductFilterInput.categories` (IDs) or `where.category` when facets on |
-| **Price**       | ✅ Server-side | `filter.price` or `where.price.range`                                    |
+| **Price**       | ✅ Server-side | `minimalPrice ≤ max` + `price ≥ min` (`filter` or `where`)               |
 | **Sort**        | ✅ Server-side | `ProductOrder` (search "relevance" = `RANK`)                             |
 | **Search text** | ✅ Server-side | Top-level `search` argument — combines with `where`                      |
 | **Colors**      | ✅ Server-side | Facet config → `where` OR across `color` / `colour` value slugs          |
@@ -119,6 +119,7 @@ The PLP gets the currency from `ListingPayload.currency` (`loadListingView` → 
 
 ❌ **Don't filter categories client-side** — resolve slugs → IDs server-side  
 ❌ **Don't generate dynamic price ranges** — use static ranges  
+❌ **Don't bound a band's max with `price`**: it is the undiscounted variant price, so discounted sizes miss lower bands. Use `minimalPrice` (lowest discounted price) for the max  
 ❌ **Don't hardcode a currency symbol in price labels** — format with the channel currency the filter applies to  
 ❌ **Don't hide selected filters** — always show so users can deselect  
 ❌ **Don't treat the PLP variant sample as filter truth** — sample is for swatches/hints  
