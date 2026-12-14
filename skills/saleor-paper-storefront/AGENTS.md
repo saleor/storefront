@@ -1961,11 +1961,13 @@ const {
 
 ## Static Price Ranges
 
-Price ranges are static to avoid UI flicker:
+Price ranges are static per channel currency to avoid UI flicker. Saleor filters on the raw amount in the channel currency, so the bounds must be in that unit (`200` is $200 but ¥200):
 
 ```typescript
-import { STATIC_PRICE_RANGES } from "@/config/facets";
+import { priceRangesFor } from "@/config/facets"; // bounds per currency in PRICE_BAND_BOUNDS
 ```
+
+The PLP gets the currency from `ListingPayload.currency` (`loadListingView` → `resolveChannelCurrency`). Add a row to `PRICE_BAND_BOUNDS` for a currency whose prices sit on a different scale than USD.
 
 ## Adding a New Attribute Facet
 
@@ -1979,6 +1981,7 @@ import { STATIC_PRICE_RANGES } from "@/config/facets";
 
 ❌ **Don't filter categories client-side** — resolve slugs → IDs server-side  
 ❌ **Don't generate dynamic price ranges** — use static ranges  
+❌ **Don't hardcode a currency symbol in price labels** — format with the channel currency the filter applies to  
 ❌ **Don't hide selected filters** — always show so users can deselect  
 ❌ **Don't treat the PLP variant sample as filter truth** — sample is for swatches/hints  
 ❌ **Don't filter only `size` when sneakers use `shoe-size`** — configure aliases  

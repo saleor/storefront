@@ -1,4 +1,5 @@
-import { PLP_FACETS, STATIC_PRICE_RANGES } from "@/config/facets";
+import { PLP_FACETS, priceRangesFor } from "@/config/facets";
+import { resolveLocaleFromSlug } from "@/config/locale";
 import type { FacetView, ListingQuery, ProductCardView } from "@/lib/storefront/contract/listing";
 
 function selected(query: ListingQuery, id: string): Set<string> {
@@ -19,6 +20,7 @@ function priceToken(range?: { min?: number; max?: number }): string | undefined 
 export function sampleFacets(
 	items: ProductCardView[],
 	query: ListingQuery,
+	currency: string,
 	resolvedCategories: Array<{ slug: string; id: string; name: string }> = [],
 ): FacetView[] {
 	const colorSelected = selected(query, "colors");
@@ -67,7 +69,7 @@ export function sampleFacets(
 			id: "price",
 			labelKey: "price",
 			control: "range",
-			values: STATIC_PRICE_RANGES.map((range) => ({
+			values: priceRangesFor(currency, resolveLocaleFromSlug(query.locale).bcp47).map((range) => ({
 				value: range.value,
 				label: range.label,
 				selected: range.value === chosenPrice,

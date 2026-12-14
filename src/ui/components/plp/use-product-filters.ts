@@ -9,10 +9,11 @@ import {
 	extractColorOptions,
 	extractSizeOptions,
 	extractCategoryOptions,
-	STATIC_PRICE_RANGES_WITH_COUNT,
+	priceRangeOptions,
 	buildActiveFilters,
 	sortProductsClientSide,
 	type CategoryOption,
+	type PriceRangeOptionWithCount,
 } from "./filter-utils";
 
 interface UseProductFiltersOptions {
@@ -23,6 +24,10 @@ interface UseProductFiltersOptions {
 	enableCategoryFilter?: boolean;
 	/** Server `products.totalCount` after filters — preferred for result count. */
 	totalCount?: number;
+	/** Channel currency: price bands and the price chip use it. */
+	currency: string;
+	/** URL locale slug for formatting price labels. */
+	locale: string;
 }
 
 interface UseProductFiltersResult {
@@ -33,7 +38,7 @@ interface UseProductFiltersResult {
 	categoryOptions: CategoryOption[];
 	colorOptions: Array<{ name: string; value?: string; count: number; hex?: string }>;
 	sizeOptions: Array<{ name: string; value?: string; count: number }>;
-	priceRanges: typeof STATIC_PRICE_RANGES_WITH_COUNT;
+	priceRanges: PriceRangeOptionWithCount[];
 
 	// Selected filter values (optimistic while navigation is pending)
 	selectedCategories: string[];
@@ -72,6 +77,8 @@ export function useProductFilters({
 	resolvedCategories = [],
 	enableCategoryFilter = false,
 	totalCount,
+	currency,
+	locale,
 }: UseProductFiltersOptions): UseProductFiltersResult {
 	const router = useRouter();
 	const pathname = usePathname();
@@ -300,6 +307,8 @@ export function useProductFilters({
 			colors: selectedColors,
 			sizes: selectedSizes,
 			priceRange: selectedPriceRange,
+			currency,
+			locale,
 			colorLabels,
 			sizeLabels,
 		});
@@ -309,16 +318,26 @@ export function useProductFilters({
 		});
 
 		return filters;
-	}, [selectedColors, selectedSizes, selectedPriceRange, resolvedCategories, colorLabels, sizeLabels]);
+	}, [
+		selectedColors,
+		selectedSizes,
+		selectedPriceRange,
+		currency,
+		locale,
+		resolvedCategories,
+		colorLabels,
+		sizeLabels,
+	]);
 
 	const resultCount = totalCount ?? filteredProducts.length;
+	const priceRanges = useMemo(() => priceRangeOptions(currency, locale), [currency, locale]);
 
 	return {
 		filteredProducts,
 		categoryOptions,
 		colorOptions,
 		sizeOptions,
-		priceRanges: STATIC_PRICE_RANGES_WITH_COUNT,
+		priceRanges,
 		selectedCategories,
 		selectedColors,
 		selectedSizes,

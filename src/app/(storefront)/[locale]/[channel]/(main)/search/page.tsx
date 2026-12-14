@@ -118,6 +118,7 @@ async function SearchContent({
 							products={payload.products}
 							pageInfo={payload.pageInfo}
 							totalCount={payload.totalCount}
+							currency={payload.currency}
 							facetsPlacement={templates.plp.facets}
 							initialViewKey={listingViewKey(view)}
 							providerId={listingProviderFor("search").id}

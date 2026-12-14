@@ -10,7 +10,7 @@ import {
 	extractCategoryOptions,
 	extractColorOptions,
 	extractSizeOptions,
-	STATIC_PRICE_RANGES_WITH_COUNT,
+	priceRangeOptions,
 } from "./filter-utils";
 import { PlpEmptyFilterResults } from "./plp-empty-filter-results";
 import type { ProductCardData } from "./product-card-data";
@@ -27,6 +27,8 @@ export type PlpListingClientProps = {
 	products: ProductCardData[];
 	pageInfo: ListingPageInfo;
 	totalCount: number;
+	/** Channel currency (`ListingPayload.currency`): price bands are in this unit. */
+	currency: string;
 	enableCategoryFilter?: boolean;
 	facetsPlacement?: PlpFacetsPlacement;
 	initialViewKey?: string;
@@ -67,9 +69,13 @@ function PlpListingStatic({
 	totalCount,
 	enableCategoryFilter,
 	sortOptions,
+	currency,
+	locale,
 }: {
 	products: ProductCardData[];
 	totalCount: number;
+	currency: string;
+	locale: string;
 	enableCategoryFilter: boolean;
 	sortOptions?: readonly SortOption[];
 }) {
@@ -83,7 +89,7 @@ function PlpListingStatic({
 				categoryOptions={enableCategoryFilter ? extractCategoryOptions(products) : undefined}
 				colorOptions={extractColorOptions(products, [])}
 				sizeOptions={extractSizeOptions(products, [])}
-				priceRanges={STATIC_PRICE_RANGES_WITH_COUNT}
+				priceRanges={priceRangeOptions(currency, locale)}
 			/>
 			<div className="w-full">
 				<div className="container-content py-8">
@@ -111,6 +117,7 @@ function PlpListingInteractive({
 	initialViewKey,
 	providerId,
 	sorts,
+	currency,
 }: PlpListingClientProps & { enableCategoryFilter: boolean }) {
 	const sortOptions = sortOptionsFor(sorts);
 	const listing = useListingQuery({
@@ -151,6 +158,8 @@ function PlpListingInteractive({
 		resolvedCategories: listing.resolvedCategories,
 		enableCategoryFilter,
 		totalCount: listing.pending ? totalCount : listing.totalCount,
+		currency,
+		locale,
 	});
 
 	const sidebar = facetsPlacement === "sidebar";
@@ -209,6 +218,8 @@ export function PlpListingClient({ enableCategoryFilter = false, ...props }: Plp
 					totalCount={props.totalCount}
 					enableCategoryFilter={enableCategoryFilter}
 					sortOptions={sortOptionsFor(props.sorts)}
+					currency={props.currency}
+					locale={props.locale}
 				/>
 			}
 		>

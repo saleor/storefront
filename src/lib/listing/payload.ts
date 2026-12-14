@@ -1,7 +1,7 @@
 import type { ListingPayload, ListingPageInfo } from "@/lib/catalog/listing-query";
 import type { ListingResult } from "@/lib/storefront/contract/listing";
 
-export function toListingPayload(result: ListingResult): ListingPayload {
+export function toListingPayload(result: ListingResult, currency: string): ListingPayload {
 	const pageInfo: ListingPageInfo =
 		result.page.mode === "cursor"
 			? {
@@ -18,6 +18,7 @@ export function toListingPayload(result: ListingResult): ListingPayload {
 		products: result.items,
 		pageInfo,
 		totalCount: result.total.value,
+		currency,
 		resolvedCategories: result.resolvedCategories ?? [],
 		facets: result.facets,
 		sorts: result.sorts,

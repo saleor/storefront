@@ -101,6 +101,7 @@ async function ProductsContent({
 			products={payload.products}
 			pageInfo={payload.pageInfo}
 			totalCount={payload.totalCount}
+			currency={payload.currency}
 			enableCategoryFilter
 			facetsPlacement={templates.plp.facets}
 			providerId={listingProviderFor("all").id}
