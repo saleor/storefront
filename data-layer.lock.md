@@ -70,4 +70,4 @@ Rows are keyed by file and enclosing function, not line, so formatting does not 
 | liveQuery        | ProductListByCategoryProductsDocument   | —                                             | src/lib/listing/providers/saleor/index.ts › kernelTransport                                   |
 | liveQuery        | ProductListByCollectionProductsDocument | —                                             | src/lib/listing/providers/saleor/index.ts › kernelTransport                                   |
 | liveQuery        | ProductListPaginatedDocument            | —                                             | src/lib/listing/providers/saleor/index.ts › kernelTransport                                   |
-| cachedQuery      | MenuGetBySlugDocument                   | STOREFRONT_MENU_SLUGS[slug]                   | src/lib/menus/get-menu-data.ts › getCachedMenuItems                                           |
+| cachedQuery      | MenuGetBySlugDocument                   | STOREFRONT_MENU_SLUGS[slug]                   | src/lib/menus/get-menu-data.ts › queryMenuItems                                               |

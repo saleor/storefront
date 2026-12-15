@@ -4,7 +4,6 @@ import { io } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { getAnnouncementBarProps, getStorefrontContent } from "@/lib/content/server";
 import { getNavbarMenuItems } from "@/lib/menus/get-menu-data";
-import { serializeMenuForNav } from "@/lib/menus/serialize-menu-for-nav";
 import { CartDrawerWrapper } from "@/ui/components/cart/cart-drawer-wrapper";
 import { CartNavItem } from "@/ui/components/nav/components/cart-nav-item";
 import { MobileMenu } from "@/ui/components/nav/components/mobile-menu";
@@ -69,7 +68,7 @@ export async function CartDrawerSlot({ params }: { params: BrowseRouteParams }) 
 export async function HeaderNavSlot({ params }: { params: BrowseRouteParams }) {
 	const { locale, channel } = await params;
 	const [navItems, content, tNavHeader] = await Promise.all([
-		getNavbarMenuItems(channel, locale).then((items) => serializeMenuForNav(items ?? [])),
+		getNavbarMenuItems(channel, locale),
 		getStorefrontContent(channel, locale),
 		getTranslations({ locale, namespace: "nav.header" }),
 	]);
@@ -124,7 +123,7 @@ export async function HeaderActionsSlot({ params }: { params: BrowseRouteParams 
 export async function HeaderMobileMenuSlot({ params }: { params: BrowseRouteParams }) {
 	const { locale, channel } = await params;
 	const [navItems, content, tSearchBar] = await Promise.all([
-		getNavbarMenuItems(channel, locale).then((items) => serializeMenuForNav(items ?? [])),
+		getNavbarMenuItems(channel, locale),
 		getStorefrontContent(channel, locale),
 		getTranslations({ locale, namespace: "search.bar" }),
 	]);
