@@ -27,7 +27,7 @@ export const brandConfig = {
 	defaultBrand: "Saleor Store",
 
 	/** Tagline/description for the store */
-	tagline: "Discover our collection.",
+	tagline: "Discover our fall collection.",
 
 	/** Homepage meta description */
 	description: "Shop our collection.",

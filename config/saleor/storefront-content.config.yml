@@ -255,8 +255,8 @@ models:
     isPublished: true
     attributes:
       Hero eyebrow: ""
-      Hero heading: Discover our collection
-      Hero subheading: Discover our collection.
+      Hero heading: Discover our fall collection
+      Hero subheading: Discover our fall collection.
       Hero CTA label: Shop all
       Featured heading: Featured products
       Featured collection: featured-products
