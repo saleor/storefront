@@ -12,9 +12,10 @@ type Props = {
 	order: OrderDetailsFragment;
 	localeSlug: string;
 	labels: OrderRowLabels;
+	grouped?: boolean;
 };
 
-export function OrderRow({ order, localeSlug, labels }: Props) {
+export function OrderRow({ order, localeSlug, labels, grouped }: Props) {
 	const intlLocale = resolveLocaleFromSlug(localeSlug).bcp47;
 
 	const thumbnails = order.lines
@@ -28,13 +29,13 @@ export function OrderRow({ order, localeSlug, labels }: Props) {
 	return (
 		<LinkWithChannel
 			href={accountRoutes.orderDetail(order.number)}
-			className="hover:bg-secondary/30 flex items-center gap-4 rounded-lg border px-5 py-4 transition-colors"
+			className={`flex items-center gap-4 px-5 py-4 transition-colors hover:bg-secondary/30 ${grouped ? "rounded-t-lg border-b" : "rounded-lg border"}`}
 		>
 			<div className="flex -space-x-3">
 				{thumbnails.map((thumb, i) => (
 					<div
 						key={i}
-						className="bg-secondary/40 h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 border-background"
+						className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 border-background bg-secondary/40"
 					>
 						<Image
 							src={thumb.url}

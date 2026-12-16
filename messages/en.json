@@ -318,6 +318,28 @@
 			"signInRequired": "Sign in to view your orders.",
 			"orderNumber": "ORD-{number}"
 		},
+		"buyAgain": {
+			"compare": "Compare approaches",
+			"quick": "Quick repeat",
+			"receipt": "Itemized receipt",
+			"choose": "Pick your items",
+			"quickButton": "Buy again",
+			"ready": "{count} of {all} available to buy again",
+			"receiptTitle": "Buy this order again",
+			"chooseTitle": "Pick your items",
+			"chooseHint": "Available items are selected. Uncheck anything you don’t need.",
+			"prices": "Current prices apply in your cart.",
+			"quantity": "Qty {count}",
+			"limited": "{count} of {all} available",
+			"unavailable": "No longer available",
+			"adding": "Adding…",
+			"added": "Added to cart",
+			"addCount": "{count, plural, one {Add # item} other {Add # items}}",
+			"addedCount": "{count, plural, one {# item added.} other {# items added.}}",
+			"skipped": "{count, plural, one {# unavailable item skipped.} other {# unavailable items skipped.}}",
+			"failed": "Couldn’t confirm the full update. Check your cart before trying again.",
+			"viewCart": "View cart"
+		},
 		"orderDetail": {
 			"placedOn": "Placed on {date}",
 			"items": "Items ({count})",
