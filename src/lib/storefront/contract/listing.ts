@@ -43,6 +43,12 @@ export type ListingQuery = {
 	sort?: SortId;
 	page: ListingPageRequest;
 	pageSize: number;
+	/**
+	 * The total the caller already has for this surface, selections, range, and search
+	 * text. Sort and page do not change it. A provider whose total costs a query (Saleor
+	 * counts the whole filtered set) returns this value instead of counting again.
+	 */
+	knownTotal?: number;
 };
 
 /** Normalized product shape for listing cards. */

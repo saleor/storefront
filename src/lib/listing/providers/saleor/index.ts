@@ -197,6 +197,7 @@ export function createSaleorListingProvider(
 					...(constraints.filter ? { filter: constraints.filter } : {}),
 					...(constraints.where ? { where: constraints.where } : {}),
 					...(search ? { search } : {}),
+					withTotal: query.knownTotal === undefined,
 					...graphqlLanguageCodeVariables(query.locale),
 				},
 			});
@@ -217,7 +218,7 @@ export function createSaleorListingProvider(
 					startCursor: connection?.pageInfo.startCursor,
 					endCursor: connection?.pageInfo.endCursor,
 				},
-				total: { value: connection?.totalCount ?? items.length, exact: true },
+				total: { value: query.knownTotal ?? connection?.totalCount ?? items.length, exact: true },
 				resolvedCategories,
 			} satisfies ListingResult;
 		},

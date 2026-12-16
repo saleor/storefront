@@ -1,7 +1,12 @@
 import { NextRequest } from "next/server";
 import { isStorefrontLocaleSlug } from "@/config/locale";
 import { getStorefrontChannelSlugs } from "@/lib/channel-slugs";
-import { listingViewFromSearchParams, type ListingSurface } from "@/lib/catalog/listing-query";
+import {
+	LISTING_KNOWN_TOTAL_PARAM,
+	listingViewFromSearchParams,
+	parseKnownTotal,
+	type ListingSurface,
+} from "@/lib/catalog/listing-query";
 import { loadListingView } from "@/lib/listing/load";
 
 const SURFACES = new Set<ListingSurface>(["all", "category", "collection", "search"]);
@@ -46,6 +51,7 @@ export async function GET(request: NextRequest) {
 		channel,
 		slug,
 		view: listingViewFromSearchParams(url.searchParams),
+		knownTotal: parseKnownTotal(url.searchParams.get(LISTING_KNOWN_TOTAL_PARAM)),
 	});
 
 	if (!payload) {

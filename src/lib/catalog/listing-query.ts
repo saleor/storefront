@@ -107,6 +107,32 @@ export function listingViewKey(params: ListingViewParams): string {
 	return target.toString();
 }
 
+/** Listing params that change the total. Sort, cursor, direction, and page do not. */
+const LISTING_TOTAL_KEYS = ["price", "colors", "sizes", "categories", "query"] as const;
+
+/**
+ * Stable key of the params a total depends on. Two views with the same key have the
+ * same total, so paging or re-sorting can reuse the one the shopper already has.
+ */
+export function listingTotalKey(params: ListingViewParams): string {
+	const target = new URLSearchParams();
+	const view = listingViewFromRecord(params);
+	for (const key of LISTING_TOTAL_KEYS) {
+		const value = view[key];
+		if (typeof value === "string" && value) target.set(key, value);
+	}
+	return target.toString();
+}
+
+/** `/api/listing` param carrying the total the client already has for these filters. */
+export const LISTING_KNOWN_TOTAL_PARAM = "total";
+
+export function parseKnownTotal(raw: string | null): number | undefined {
+	if (raw == null || !/^\d+$/.test(raw)) return undefined;
+	const value = Number(raw);
+	return Number.isSafeInteger(value) ? value : undefined;
+}
+
 /** Append listing + identity keys onto a `/api/listing` URL. */
 export function applyListingSearchParams(
 	target: URLSearchParams,

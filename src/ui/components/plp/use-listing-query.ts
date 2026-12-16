@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+	LISTING_KNOWN_TOTAL_PARAM,
 	applyListingSearchParams,
+	listingTotalKey,
 	listingViewFromSearchParams,
 	listingViewKey,
 	type ListingPageInfo,
@@ -51,6 +53,9 @@ const EMPTY_PAGE_INFO: ListingPageInfo = {
  * Canonical URLs use the server-rendered first page. Any listing query fetches
  * `/api/listing` and swaps the grid. Hide the grid until that fetch returns so
  * a shared `?colors=` link does not flash the unfiltered HTML.
+ *
+ * Paging and re-sorting do not change the total, so the request carries the total
+ * already shown for the same filters and the server skips counting again.
  */
 export function useListingQuery({
 	surface,
@@ -68,9 +73,16 @@ export function useListingQuery({
 	const view = useMemo(() => listingViewFromSearchParams(searchParams), [searchParams]);
 	const viewKey = listingViewKey(view);
 	const matchesServer = viewKey === initialViewKey;
+	const totalKey = listingTotalKey(view);
+	const serverTotalKey = useMemo(
+		() => listingTotalKey(listingViewFromSearchParams(new URLSearchParams(initialViewKey))),
+		[initialViewKey],
+	);
 
 	const [cache, setCache] = useState<{ key: string; payload: ListingPayload } | null>(null);
 	const [errorKey, setErrorKey] = useState<string | null>(null);
+	// Last total fetched on the client. A ref, so learning it does not refetch the view.
+	const fetchedTotal = useRef<{ key: string; total: number } | null>(null);
 
 	useEffect(() => {
 		if (matchesServer) return;
@@ -83,6 +95,13 @@ export function useListingQuery({
 			slug,
 			view,
 		});
+		const knownTotal =
+			totalKey === serverTotalKey
+				? initialTotalCount
+				: fetchedTotal.current?.key === totalKey
+					? fetchedTotal.current.total
+					: undefined;
+		if (knownTotal !== undefined) params.set(LISTING_KNOWN_TOTAL_PARAM, String(knownTotal));
 		const ac = new AbortController();
 		const key = viewKey;
 
@@ -92,6 +111,7 @@ export function useListingQuery({
 				return response.json() as Promise<ListingPayload>;
 			})
 			.then((payload) => {
+				fetchedTotal.current = { key: totalKey, total: payload.totalCount };
 				setCache({ key, payload });
 				setErrorKey((current) => (current === key ? null : current));
 				emitCommerceEvent({
@@ -108,7 +128,19 @@ export function useListingQuery({
 			});
 
 		return () => ac.abort();
-	}, [matchesServer, viewKey, surface, locale, channel, slug, view, providerId]);
+	}, [
+		matchesServer,
+		viewKey,
+		totalKey,
+		serverTotalKey,
+		initialTotalCount,
+		surface,
+		locale,
+		channel,
+		slug,
+		view,
+		providerId,
+	]);
 
 	if (matchesServer) {
 		return {

@@ -12,6 +12,7 @@ export async function loadListingView(input: {
 	channel: string;
 	slug?: string;
 	view: ListingViewParams;
+	knownTotal?: number;
 }): Promise<ListingPayload | null> {
 	const query = listingQueryFromInput(input);
 	if (!query) return null;

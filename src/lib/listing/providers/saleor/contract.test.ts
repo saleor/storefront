@@ -107,6 +107,30 @@ describe("saleor listing provider", () => {
 		expect(JSON.stringify(variables.where)).toContain('"colour"');
 	});
 
+	it("asks Saleor for the total when the caller does not have it", async () => {
+		const { provider, seen } = capture();
+		const result = await provider.load(categoryQuery);
+		expect(seen[0]?.withTotal).toBe(true);
+		expect(result?.total).toEqual({ value: CATALOG.length, exact: true });
+	});
+
+	it("skips Saleor's count and returns the known total", async () => {
+		const seen: Array<Record<string, unknown>> = [];
+		const provider = createSaleorListingProvider(async (input) => {
+			seen.push(input.variables);
+			const data = sliceConnection(input.variables);
+			// Saleor omits `totalCount` when `@include(if: $withTotal)` is false.
+			return { category: { products: { ...data.category!.products!, totalCount: undefined } } };
+		});
+		const result = await provider.load({
+			...categoryQuery,
+			page: { mode: "cursor", direction: "next", cursor: "12" },
+			knownTotal: 42,
+		});
+		expect(seen[0]?.withTotal).toBe(false);
+		expect(result?.total).toEqual({ value: 42, exact: true });
+	});
+
 	it("sends no search argument outside the search surface", async () => {
 		const { provider, seen } = capture();
 		await provider.load(categoryQuery);
