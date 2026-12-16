@@ -243,6 +243,7 @@ Rules of thumb:
 ❌ Omitting `localeSlug` from cached fetches — all locales share one entry, wrong language
 ❌ Regional Saleor codes (`PL_PL`) in `graphqlLanguageCode` — Dashboard uses base codes (`PL`)
 ❌ Re-exporting server cached helpers from client-mixed barrels
+❌ Returning a full Saleor payload from a `"use cache"` loader in the static shell and trimming it in the component: every page render receives the whole payload again (Fast Origin Transfer on Vercel). Trim inside the loader
 
 ---
 

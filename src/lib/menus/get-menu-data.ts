@@ -2,6 +2,7 @@ import "server-only";
 
 import { MenuGetBySlugDocument, type MenuGetBySlugQuery } from "@/gql/graphql";
 import { graphqlLanguageCodeVariables } from "@/lib/graphql-locale";
+import { serializeMenuForNav } from "@/lib/menus/serialize-menu-for-nav";
 import {
 	cachedQuery,
 	FOOTER_MENU_SLUG,
@@ -12,13 +13,7 @@ import {
 
 export type MenuItem = NonNullable<NonNullable<NonNullable<MenuGetBySlugQuery["menu"]>["items"]>[number]>;
 
-async function getCachedMenuItems(
-	slug: StorefrontMenuSlug,
-	channel: string,
-	localeSlug: string,
-): Promise<MenuItem[] | null> {
-	"use cache";
-
+async function queryMenuItems(slug: StorefrontMenuSlug, channel: string, localeSlug: string) {
 	const data = await cachedQuery(MenuGetBySlugDocument, {
 		profile: STOREFRONT_MENU_SLUGS[slug],
 		tag: { channel },
@@ -29,9 +24,13 @@ async function getCachedMenuItems(
 }
 
 export async function getNavbarMenuItems(channel: string, localeSlug: string) {
-	return getCachedMenuItems(NAVBAR_MENU_SLUG, channel, localeSlug);
+	"use cache";
+	// The header is in the static shell, so this value is re-sent into every page render.
+	// Keep it to what the nav draws.
+	return serializeMenuForNav(await queryMenuItems(NAVBAR_MENU_SLUG, channel, localeSlug));
 }
 
 export async function getFooterMenuItems(channel: string, localeSlug: string) {
-	return getCachedMenuItems(FOOTER_MENU_SLUG, channel, localeSlug);
+	"use cache";
+	return queryMenuItems(FOOTER_MENU_SLUG, channel, localeSlug);
 }
