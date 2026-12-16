@@ -36,7 +36,7 @@ export const defaultStorefrontContent = {
 	surfaces: {
 		homepage: {
 			hero: {
-				heading: "Discover our collection",
+				heading: "Discover our fall collection",
 				subheading: brandConfig.tagline,
 				primaryCtaLabel: "Shop all",
 			},

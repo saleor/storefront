@@ -52,14 +52,14 @@ describe("mapHomepagePage", () => {
 	it("keeps code default subheading when Saleor only sets hero heading", () => {
 		const partial = mapHomepagePage(
 			homepagePage([
-				{ slug: "hero-heading", plainText: "Discover our collection" },
+				{ slug: "hero-heading", plainText: "Discover our fall collection" },
 				{ slug: "hero-cta-label", plainText: "Shop all" },
 			]),
 		);
 
 		const merged = mergeStorefrontContent(defaultStorefrontContent, partial);
 
-		expect(merged.surfaces.homepage.hero.heading).toBe("Discover our collection");
+		expect(merged.surfaces.homepage.hero.heading).toBe("Discover our fall collection");
 		expect(merged.surfaces.homepage.hero.primaryCtaLabel).toBe("Shop all");
 		expect(merged.surfaces.homepage.hero.subheading).toBe(
 			defaultStorefrontContent.surfaces.homepage.hero.subheading,
