@@ -151,7 +151,8 @@
 			"languageDescription": "Treść i formatowanie",
 			"marketTitle": "Rynek",
 			"marketDescription": "Waluta, podatki i dostawa"
-		}
+		},
+		"skipToContent": "Przejdź do treści głównej"
 	},
 	"account": {
 		"metadata": {

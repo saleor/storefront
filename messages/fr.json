@@ -151,7 +151,8 @@
 			"languageDescription": "Textes et formatage",
 			"marketTitle": "Marché",
 			"marketDescription": "Devise, taxes et livraison"
-		}
+		},
+		"skipToContent": "Aller au contenu principal"
 	},
 	"account": {
 		"metadata": {

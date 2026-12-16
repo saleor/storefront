@@ -129,7 +129,7 @@ export const ShippingAddressSection: FC<ShippingAddressSectionProps> = ({
 								label,
 							}))}
 						/>
-						<FieldError error={errors.countryCode} />
+						<FieldError id="country" error={errors.countryCode} />
 					</div>
 
 					{/* Dynamic address fields */}

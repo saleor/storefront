@@ -37,8 +37,16 @@ export const addressFieldPairs: [AddressField, AddressField][] = [
 // Shared Components
 // =============================================================================
 
-export const FieldError: FC<{ error?: string }> = ({ error }) =>
-	error ? <p className="text-sm text-destructive">{error}</p> : null;
+/** Id of a field's error message, so the control can point at it with aria-describedby. */
+const fieldErrorId = (fieldId: string) => `${fieldId}-error`;
+
+/** Pass the field's `id` (as given to FormInput/FormSelect) so the message is announced with it. */
+export const FieldError: FC<{ error?: string; id?: string }> = ({ error, id }) =>
+	error ? (
+		<p id={id ? fieldErrorId(id) : undefined} className="text-sm text-destructive">
+			{error}
+		</p>
+	) : null;
 
 interface FormSelectProps {
 	id: string;
@@ -49,6 +57,7 @@ interface FormSelectProps {
 	options: Array<{ value: string; label: string }>;
 	autoComplete?: string;
 	name?: string;
+	required?: boolean;
 }
 
 export const FormSelect: FC<FormSelectProps> = ({
@@ -60,6 +69,7 @@ export const FormSelect: FC<FormSelectProps> = ({
 	options,
 	autoComplete,
 	name,
+	required,
 }) => {
 	const uniqueOptions = uniqueSelectOptions(options);
 
@@ -70,6 +80,9 @@ export const FormSelect: FC<FormSelectProps> = ({
 			value={value}
 			onChange={(e) => onChange(e.target.value)}
 			autoComplete={autoComplete}
+			aria-required={required || undefined}
+			aria-invalid={error ? true : undefined}
+			aria-describedby={error ? fieldErrorId(id) : undefined}
 			className={cn(
 				"flex h-12 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm",
 				"ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
@@ -104,6 +117,7 @@ interface FormInputProps {
 	autoComplete?: string;
 	name?: string;
 	inputMode?: "text" | "tel" | "numeric" | "email";
+	required?: boolean;
 }
 
 export const FormInput: FC<FormInputProps> = ({
@@ -119,6 +133,7 @@ export const FormInput: FC<FormInputProps> = ({
 	autoComplete,
 	name,
 	inputMode,
+	required,
 }) => (
 	<div className="relative">
 		{Icon && <Icon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />}
@@ -132,6 +147,9 @@ export const FormInput: FC<FormInputProps> = ({
 			onChange={(e) => onChange(e.target.value)}
 			maxLength={maxLength}
 			autoComplete={autoComplete}
+			aria-required={required || undefined}
+			aria-invalid={error ? true : undefined}
+			aria-describedby={error ? fieldErrorId(id) : undefined}
 			className={cn("h-12", Icon && "pl-10", error && "border-destructive", className)}
 		/>
 	</div>
@@ -204,6 +222,7 @@ export const AddressFields: FC<AddressFieldsProps> = ({
 						value={formData[field] || ""}
 						onChange={(value) => onFieldChange(field, value)}
 						error={error}
+						required={isRequired}
 						placeholder={`Select ${label.toLowerCase()}`}
 						autoComplete={autoComplete}
 						options={countryAreaChoices.map(({ raw, verbose }) => ({
@@ -211,7 +230,7 @@ export const AddressFields: FC<AddressFieldsProps> = ({
 							label: typeof verbose === "string" ? verbose : "",
 						}))}
 					/>
-					<FieldError error={error} />
+					<FieldError id={fieldId} error={error} />
 				</div>
 			);
 		}
@@ -229,10 +248,11 @@ export const AddressFields: FC<AddressFieldsProps> = ({
 					value={formData[field] || ""}
 					onChange={(value) => onFieldChange(field, value)}
 					error={error}
+					required={isRequired}
 					icon={Icon}
 					autoComplete={autoComplete}
 				/>
-				<FieldError error={error} />
+				<FieldError id={fieldId} error={error} />
 			</div>
 		);
 	};

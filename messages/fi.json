@@ -151,7 +151,8 @@
 			"languageDescription": "Sisältö ja muotoilu",
 			"marketTitle": "Markkina",
 			"marketDescription": "Valuutta, verot ja toimitus"
-		}
+		},
+		"skipToContent": "Siirry pääsisältöön"
 	},
 	"account": {
 		"metadata": {

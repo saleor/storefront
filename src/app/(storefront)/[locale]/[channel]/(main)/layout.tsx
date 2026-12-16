@@ -4,6 +4,7 @@ import { StorefrontProviders } from "@/ui/components/storefront-providers";
 import { brandConfig } from "@/config/brand";
 import { AnnouncementBarSkeleton } from "@/ui/sections/announcement-bar/announcement-bar";
 import { ScrollToTopOnNavigate } from "@/ui/components/shared/scroll-to-top-on-navigate";
+import { SkipLink } from "@/ui/components/nav/components/skip-link";
 import { AnnouncementBarSlot, CartDrawerSlot } from "./browse-chrome-slots";
 import { MainChrome } from "./main-chrome";
 
@@ -22,6 +23,8 @@ type LayoutProps = {
 export default function RootLayout({ children, params }: LayoutProps) {
 	return (
 		<>
+			{/* First tab stop on every browse page, ahead of the announcement bar and header. */}
+			<SkipLink />
 			{/*
 			 * Announcement + scroll restore sit outside the client providers so
 			 * instant-shell validation can see their Suspense boundaries. Header /

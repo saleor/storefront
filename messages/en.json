@@ -151,7 +151,8 @@
 			"languageDescription": "Site copy & formatting",
 			"marketTitle": "Market",
 			"marketDescription": "Currency, tax & shipping"
-		}
+		},
+		"skipToContent": "Skip to main content"
 	},
 	"account": {
 		"metadata": {

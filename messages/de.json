@@ -151,7 +151,8 @@
 			"languageDescription": "Texte & Formatierung",
 			"marketTitle": "Markt",
 			"marketDescription": "Währung, Steuern & Versand"
-		}
+		},
+		"skipToContent": "Zum Hauptinhalt springen"
 	},
 	"account": {
 		"metadata": {
