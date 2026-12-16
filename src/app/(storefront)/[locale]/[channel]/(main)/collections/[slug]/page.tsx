@@ -145,6 +145,7 @@ async function CollectionProducts({ params: paramsPromise }: { params: PageProps
 			products={payload.products}
 			pageInfo={payload.pageInfo}
 			totalCount={payload.totalCount}
+			currency={payload.currency}
 			facetsPlacement={templates.plp.facets}
 			providerId={listingProviderFor("collection").id}
 			sorts={payload.sorts}

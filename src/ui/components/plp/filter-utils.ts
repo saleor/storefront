@@ -6,12 +6,11 @@
  * `src/lib/listing/providers/saleor/constraints.ts`.
  */
 
-import { STATIC_PRICE_RANGES, normalizeFacetValueSlug } from "@/config/facets";
+import { formatPriceRangeLabel, normalizeFacetValueSlug, priceRangesFor } from "@/config/facets";
+import { localeConfig, resolveLocaleFromSlug } from "@/config/locale";
 import { compareSizes } from "@/lib/sizes";
 import type { ProductCardData } from "./product-card-data";
 import type { FilterOption, ActiveFilter, SortOption } from "./filter-bar";
-
-export { STATIC_PRICE_RANGES };
 
 export interface CategoryOption {
 	id: string;
@@ -20,8 +19,15 @@ export interface CategoryOption {
 	count: number;
 }
 
-/** Price ranges with count=0 for FilterBar compatibility */
-export const STATIC_PRICE_RANGES_WITH_COUNT = STATIC_PRICE_RANGES.map((range) => ({ ...range, count: 0 }));
+export type PriceRangeOptionWithCount = { label: string; value: string; count: number };
+
+/** Price bands for the channel currency, with count=0 for FilterBar compatibility. */
+export function priceRangeOptions(currency: string, locale: string): PriceRangeOptionWithCount[] {
+	return priceRangesFor(currency, resolveLocaleFromSlug(locale).bcp47).map((range) => ({
+		...range,
+		count: 0,
+	}));
+}
 
 export function extractCategoryOptions(products: ProductCardData[]): CategoryOption[] {
 	const map = new Map<string, CategoryOption>();
@@ -149,6 +155,9 @@ export function buildActiveFilters(filters: {
 	colors?: string[];
 	sizes?: string[];
 	priceRange?: string | null;
+	/** Channel currency and URL locale slug, so the chip names the unit the filter applies to. */
+	currency?: string;
+	locale?: string;
 	colorLabels?: Record<string, string>;
 	sizeLabels?: Record<string, string>;
 }): ActiveFilter[] {
@@ -172,8 +181,11 @@ export function buildActiveFilters(filters: {
 		});
 	});
 	if (filters.priceRange) {
-		const [min, max] = filters.priceRange.split("-");
-		const label = max ? `$${min} - $${max}` : `$${min}+`;
+		const label = formatPriceRangeLabel(
+			filters.priceRange,
+			filters.currency ?? localeConfig.fallbackCurrency,
+			resolveLocaleFromSlug(filters.locale ?? localeConfig.default).bcp47,
+		);
 		active.push({ key: "price", label: "Price", value: label });
 	}
 	return active;

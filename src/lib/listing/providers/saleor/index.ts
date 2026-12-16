@@ -10,6 +10,7 @@ import {
 import { graphqlLanguageCodeVariables } from "@/lib/graphql-locale";
 import { CACHE_PROFILES, cachedQuery, liveQuery, type CacheProfile } from "@/lib/saleor";
 import { resolveCategorySlugsToIds } from "@/lib/catalog/resolve-category-slugs";
+import { resolveChannelCurrency } from "@/lib/channels/resolve-channel-currency";
 import { isCacheableListingQuery } from "@/lib/listing/cacheability";
 import type { ListingProvider } from "@/lib/listing/provider";
 import type { ListingQuery, ListingResult, SortId } from "@/lib/storefront/contract/listing";
@@ -184,6 +185,7 @@ export function createSaleorListingProvider(
 						: CACHE_PROFILES.listingAll;
 			const tag = slug ? { channel: query.channel, slug } : { channel: query.channel };
 
+			const currencyPromise = resolveChannelCurrency(query.channel);
 			const data = await transport({
 				kind,
 				cached,
@@ -208,7 +210,7 @@ export function createSaleorListingProvider(
 			const sorts = provider.capabilities.sorts[kind] ?? [];
 			return {
 				items,
-				facets: sampleFacets(items, query, resolvedCategories),
+				facets: sampleFacets(items, query, await currencyPromise, resolvedCategories),
 				sorts: [...sorts],
 				page: {
 					mode: "cursor",

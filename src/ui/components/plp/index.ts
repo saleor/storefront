@@ -23,8 +23,7 @@ export {
 	filterProducts,
 	sortProductsClientSide,
 	buildActiveFilters,
-	STATIC_PRICE_RANGES,
-	STATIC_PRICE_RANGES_WITH_COUNT,
+	priceRangeOptions,
 	type CategoryOption,
 } from "./filter-utils";
 export { useProductFilters } from "./use-product-filters";

@@ -20,6 +20,8 @@ export type ListingPayload = {
 	products: ProductCardView[];
 	pageInfo: ListingPageInfo;
 	totalCount: number;
+	/** Channel currency: the unit Saleor's price filter applies to. */
+	currency: string;
 	resolvedCategories: Array<{ slug: string; id: string; name: string }>;
 	facets?: FacetView[];
 	sorts?: SortId[];
