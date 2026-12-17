@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { type Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { SearchIcon } from "lucide-react";
-import { listingViewFromRecord, listingViewKey } from "@/lib/catalog/listing-query";
+import { listingViewFromSearchParams, listingViewKey } from "@/lib/catalog/listing-query";
 import { loadListingView } from "@/lib/listing/load";
 import { listingProviderFor } from "@/lib/listing/registry";
 import { templates } from "@/config/templates";
@@ -64,17 +64,11 @@ async function SearchContent({
 		);
 	}
 
-	const view = listingViewFromRecord({
-		query,
-		cursor: searchParams.cursor,
-		direction: searchParams.direction,
-		sort: typeof searchParams.sort === "string" ? searchParams.sort : undefined,
-		price: typeof searchParams.price === "string" ? searchParams.price : undefined,
-		colors: typeof searchParams.colors === "string" ? searchParams.colors : undefined,
-		sizes: typeof searchParams.sizes === "string" ? searchParams.sizes : undefined,
-		categories: typeof searchParams.categories === "string" ? searchParams.categories : undefined,
-		page: typeof searchParams.page === "string" ? searchParams.page : undefined,
-	});
+	const urlParams = new URLSearchParams();
+	for (const [key, value] of Object.entries(searchParams)) {
+		for (const entry of [value ?? []].flat()) urlParams.append(key, entry);
+	}
+	const view = { ...listingViewFromSearchParams(urlParams), query };
 	const payload = await loadListingView({
 		surface: "search",
 		locale: params.locale,
@@ -122,6 +116,7 @@ async function SearchContent({
 							initialViewKey={listingViewKey(view)}
 							providerId={listingProviderFor("search").id}
 							sorts={payload.sorts}
+							facets={payload.facets}
 						/>
 					),
 				empty: payload.totalCount === 0 ? empty : null,

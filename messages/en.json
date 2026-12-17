@@ -87,7 +87,15 @@
 			"color": "Color",
 			"size": "Size",
 			"price": "Price",
-			"priceRange": "Price Range"
+			"priceRange": "Price Range",
+			"availability": "Availability",
+			"inStock": "In stock",
+			"outOfStock": "Out of stock",
+			"yes": "Yes",
+			"no": "No",
+			"min": "Min",
+			"max": "Max",
+			"apply": "Apply"
 		},
 		"sort": "Sort",
 		"sortOptions": {
@@ -95,12 +103,16 @@
 			"newest": "Newest",
 			"price_asc": "Price: Low to High",
 			"price_desc": "Price: High to Low",
-			"bestselling": "Best Selling"
+			"bestselling": "Best Selling",
+			"relevance": "Relevance",
+			"name": "Name: A to Z"
 		},
 		"resultCount": "{count, plural, one {# product} other {# products}}",
 		"clearAllFilters": "Clear all filters ({count})",
 		"clearAll": "Clear all",
 		"removeFilter": "Remove {value} filter",
+		"subcategories": "{name} subcategories",
+		"allCategories": "All categories",
 		"noMatchingFilters": "No products match your filters."
 	},
 	"search": {
@@ -108,7 +120,12 @@
 		"description": "Search our full collection of products.",
 		"bar": {
 			"placeholder": "Search for products...",
-			"srOnlyLabel": "Search for products"
+			"srOnlyLabel": "Search for products",
+			"products": "Products",
+			"categories": "Categories",
+			"pages": "Pages",
+			"collections": "Collections",
+			"suggestions": "Search suggestions"
 		},
 		"resultsFor": "Results for \"{query}\"",
 		"resultCount": "{count, plural, one {# product found} other {# products found}}",

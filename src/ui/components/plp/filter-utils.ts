@@ -18,6 +18,8 @@ export interface CategoryOption {
 	name: string;
 	slug: string;
 	count: number;
+	/** Ancestor names, root first. */
+	path?: string[];
 }
 
 /** Price ranges with count=0 for FilterBar compatibility */
@@ -36,6 +38,7 @@ export function extractCategoryOptions(products: ProductCardData[]): CategoryOpt
 					name: product.category.name,
 					slug: product.category.slug,
 					count: 1,
+					path: product.category.path,
 				});
 			}
 		}

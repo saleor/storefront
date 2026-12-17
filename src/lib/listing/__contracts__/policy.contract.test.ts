@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LISTING_PROVIDERS } from "@/config/listing-providers";
 import { fixtureListingProvider } from "@/lib/listing/providers/fixture";
 import { saleorListingProvider } from "@/lib/listing/providers/saleor";
 import { listingFetchMode } from "@/lib/listing/policy";
@@ -74,7 +75,7 @@ describe("listing provider routing", () => {
 		process.env.LISTING_PROVIDER_SEARCH = "fixture";
 		try {
 			expect(listingProviderFor("search").id).toBe("fixture");
-			expect(listingProviderFor("category").id).toBe("saleor");
+			expect(listingProviderFor("category").id).toBe(LISTING_PROVIDERS.category);
 		} finally {
 			if (previous === undefined) delete process.env.LISTING_PROVIDER_SEARCH;
 			else process.env.LISTING_PROVIDER_SEARCH = previous;
@@ -86,7 +87,7 @@ describe("listing provider routing", () => {
 		process.env.LISTING_PROVIDER_SEARCH = "fixture";
 		process.env.VERCEL_ENV = "production";
 		try {
-			expect(resolveListingProviderId("search")).toBe("saleor");
+			expect(resolveListingProviderId("search")).toBe(LISTING_PROVIDERS.search);
 			process.env.VERCEL_ENV = "preview";
 			expect(resolveListingProviderId("search")).toBe("fixture");
 		} finally {
@@ -101,7 +102,7 @@ describe("listing provider routing", () => {
 		const previous = process.env.LISTING_PROVIDER_CATEGORY;
 		process.env.LISTING_PROVIDER_CATEGORY = "nope";
 		try {
-			expect(resolveListingProviderId("category")).toBe("saleor");
+			expect(resolveListingProviderId("category")).toBe(LISTING_PROVIDERS.category);
 		} finally {
 			if (previous === undefined) delete process.env.LISTING_PROVIDER_CATEGORY;
 			else process.env.LISTING_PROVIDER_CATEGORY = previous;

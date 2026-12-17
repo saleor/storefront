@@ -14,21 +14,29 @@ export function Pagination({
 		hasPreviousPage: boolean;
 		endCursor?: string | null;
 		startCursor?: string | null;
+		/** Offset providers: the current 1-based page. Links write `?page=` instead of a cursor. */
+		page?: number;
 	};
 }) {
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const t = useTranslations("common.pagination");
 
-	const nextSearchParams = new URLSearchParams(searchParams);
-	nextSearchParams.set("cursor", pageInfo.endCursor ?? "");
-	nextSearchParams.set("direction", "next");
-	const nextPageUrl = `${pathname}?${nextSearchParams.toString()}`;
-
-	const prevSearchParams = new URLSearchParams(searchParams);
-	prevSearchParams.set("cursor", pageInfo.startCursor ?? "");
-	prevSearchParams.set("direction", "prev");
-	const prevPageUrl = `${pathname}?${prevSearchParams.toString()}`;
+	const pageUrl = (direction: "next" | "prev") => {
+		const params = new URLSearchParams(searchParams);
+		if (pageInfo.page) {
+			const target = pageInfo.page + (direction === "next" ? 1 : -1);
+			if (target > 1) params.set("page", String(target));
+			else params.delete("page");
+		} else {
+			params.set("cursor", (direction === "next" ? pageInfo.endCursor : pageInfo.startCursor) ?? "");
+			params.set("direction", direction);
+		}
+		const query = params.toString();
+		return query ? `${pathname}?${query}` : pathname;
+	};
+	const nextPageUrl = pageUrl("next");
+	const prevPageUrl = pageUrl("prev");
 
 	const isPrevDisabled = !pageInfo.hasPreviousPage;
 	const isNextDisabled = !pageInfo.hasNextPage;

@@ -40,6 +40,7 @@ export function listingQueryFromInput(input: {
 	}
 	const categories = selectionValues(typeof view.categories === "string" ? view.categories : undefined);
 	if (categories.length > 0) selections.categories = categories;
+	for (const [field, values] of Object.entries(view.filters ?? {})) selections[field] = values;
 
 	let range: ListingQuery["range"];
 	if (typeof view.price === "string" && view.price) {

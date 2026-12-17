@@ -23,6 +23,6 @@ export const ACTIVE_PDP_GALLERY = "immersive" as const;
  * `pnpm typecheck` fails when they disagree.
  * The results island reads that value. The template cannot rewire the query.
  */
-export const ACTIVE_PLP_TEMPLATE = "bar" as const;
+export const ACTIVE_PLP_TEMPLATE = "sidebar" as const;
 
-export const ACTIVE_PLP_FACETS = "bar" as const;
+export const ACTIVE_PLP_FACETS = "sidebar" as const;

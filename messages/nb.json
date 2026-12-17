@@ -87,7 +87,15 @@
 			"color": "Farge",
 			"size": "Størrelse",
 			"price": "Pris",
-			"priceRange": "Prisintervall"
+			"priceRange": "Prisintervall",
+			"availability": "Tilgjengelighet",
+			"inStock": "På lager",
+			"outOfStock": "Ikke på lager",
+			"yes": "Ja",
+			"no": "Nei",
+			"min": "Min",
+			"max": "Maks",
+			"apply": "Bruk"
 		},
 		"sort": "Sorter",
 		"sortOptions": {
@@ -95,12 +103,16 @@
 			"newest": "Nyeste",
 			"price_asc": "Pris: lav til høy",
 			"price_desc": "Pris: høy til lav",
-			"bestselling": "Bestselgere"
+			"bestselling": "Bestselgere",
+			"relevance": "Relevans",
+			"name": "Navn: A til Å"
 		},
 		"resultCount": "{count, plural, one {# produkt} other {# produkter}}",
 		"clearAllFilters": "Fjern alle filtre ({count})",
 		"clearAll": "Fjern alle",
 		"removeFilter": "Fjern filter {value}",
+		"allCategories": "Alle kategorier",
+		"subcategories": "Underkategorier av {name}",
 		"noMatchingFilters": "Ingen produkter samsvarer med filtrene dine."
 	},
 	"search": {
@@ -108,7 +120,12 @@
 		"description": "Søk i hele produktkatalogen vår.",
 		"bar": {
 			"placeholder": "Søk etter produkter...",
-			"srOnlyLabel": "Søk etter produkter"
+			"srOnlyLabel": "Søk etter produkter",
+			"products": "Produkter",
+			"categories": "Kategorier",
+			"pages": "Sider",
+			"collections": "Kolleksjoner",
+			"suggestions": "Søkeforslag"
 		},
 		"resultsFor": "Resultater for \"{query}\"",
 		"resultCount": "{count, plural, one {# produkt funnet} other {# produkter funnet}}",

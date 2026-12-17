@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useOptimistic, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { parseFacetParam } from "@/config/facets";
+import { FACET_FILTER_PARAM_PREFIX, facetFiltersFromSearchParams } from "@/lib/catalog/listing-query";
 import type { SortOption, ActiveFilter } from "./filter-bar";
 import type { ProductCardData } from "./product-card-data";
 import {
@@ -18,12 +19,15 @@ import {
 interface UseProductFiltersOptions {
 	products: ProductCardData[];
 	/** Categories resolved from URL slugs (server-side) for active filter display */
-	resolvedCategories?: Array<{ slug: string; id: string; name: string }>;
+	resolvedCategories?: Array<{ slug: string; id: string; name: string; path?: string[] }>;
 	/** Whether to include category filter (only for /products page) */
 	enableCategoryFilter?: boolean;
 	/** Server `products.totalCount` after filters — preferred for result count. */
 	totalCount?: number;
 }
+
+/** Provider facet selections (`f.<field>` params), field → raw values. */
+export type FacetSelections = Record<string, string[]>;
 
 interface UseProductFiltersResult {
 	// Products from the server (already attribute-filtered); client only sorts as fallback
@@ -40,6 +44,7 @@ interface UseProductFiltersResult {
 	selectedColors: string[];
 	selectedSizes: string[];
 	selectedPriceRange: string | null;
+	selectedFacets: FacetSelections;
 	sortValue: SortOption;
 
 	/** True while a filter navigation is in flight */
@@ -57,6 +62,9 @@ interface UseProductFiltersResult {
 	handleSizeToggle: (size: string) => void;
 	handlePriceRangeChange: (range: string | null) => void;
 	handleSortChange: (sort: SortOption) => void;
+	handleFacetToggle: (field: string, value: string) => void;
+	/** Makes `value` the only selection of facet `facetId` (a tree: every `<facetId>.*` field); `null` clears it. */
+	handleFacetSelect: (facetId: string, value: { field?: string; value: string } | null) => void;
 	handleRemoveFilter: (key: string, value: string) => void;
 	handleClearFilters: () => void;
 }
@@ -91,6 +99,8 @@ export function useProductFilters({
 	const [optimisticColors, setOptimisticColors] = useOptimistic(urlColors);
 	const [optimisticSizes, setOptimisticSizes] = useOptimistic(urlSizes);
 	const [optimisticPriceRange, setOptimisticPriceRange] = useOptimistic(urlPriceRange);
+	const urlFacets = useMemo(() => facetFiltersFromSearchParams(searchParams) ?? {}, [searchParams]);
+	const [selectedFacets, setOptimisticFacets] = useOptimistic(urlFacets);
 
 	const selectedCategories = enableCategoryFilter ? optimisticCategories : [];
 	const selectedColors = optimisticColors;
@@ -104,6 +114,7 @@ export function useProductFilters({
 			sizes?: string[];
 			price?: string | null;
 			sort?: string;
+			facets?: FacetSelections;
 		}) => {
 			const params = new URLSearchParams(searchParams.toString());
 
@@ -147,16 +158,28 @@ export function useProductFilters({
 				}
 			}
 
-			// Drop pagination cursor when filters change so results start from page 1
+			if (updates.facets !== undefined) {
+				for (const key of [...params.keys()]) {
+					if (key.startsWith(FACET_FILTER_PARAM_PREFIX)) params.delete(key);
+				}
+				for (const [field, values] of Object.entries(updates.facets)) {
+					for (const value of values) params.append(`${FACET_FILTER_PARAM_PREFIX}${field}`, value);
+				}
+			}
+
+			// Drop pagination when filters change so results start from page 1
 			if (
 				updates.categories !== undefined ||
 				updates.colors !== undefined ||
 				updates.sizes !== undefined ||
-				updates.price !== undefined
+				updates.price !== undefined ||
+				updates.facets !== undefined
 			) {
 				params.delete("cursor");
 				params.delete("direction");
 			}
+			// An offset page is meaningless under a new filter or sort
+			params.delete("page");
 
 			const queryString = params.toString();
 			startTransition(() => {
@@ -164,6 +187,7 @@ export function useProductFilters({
 				if (updates.colors !== undefined) setOptimisticColors(updates.colors);
 				if (updates.sizes !== undefined) setOptimisticSizes(updates.sizes);
 				if (updates.price !== undefined) setOptimisticPriceRange(updates.price);
+				if (updates.facets !== undefined) setOptimisticFacets(updates.facets);
 				router.push(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
 			});
 		},
@@ -176,7 +200,30 @@ export function useProductFilters({
 			setOptimisticColors,
 			setOptimisticSizes,
 			setOptimisticPriceRange,
+			setOptimisticFacets,
 		],
+	);
+
+	const handleFacetToggle = useCallback(
+		(field: string, value: string) => {
+			const current = selectedFacets[field] ?? [];
+			const values = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+			const { [field]: _removed, ...rest } = selectedFacets;
+			updateFilters({ facets: values.length > 0 ? { ...rest, [field]: values } : rest });
+		},
+		[selectedFacets, updateFilters],
+	);
+
+	const handleFacetSelect = useCallback(
+		(facetId: string, value: { field?: string; value: string } | null) => {
+			const rest = Object.fromEntries(
+				Object.entries(selectedFacets).filter(
+					([field]) => field !== facetId && !field.startsWith(`${facetId}.`),
+				),
+			);
+			updateFilters({ facets: value ? { ...rest, [value.field ?? facetId]: [value.value] } : rest });
+		},
+		[selectedFacets, updateFilters],
 	);
 
 	const handleCategoryToggle = useCallback(
@@ -240,9 +287,19 @@ export function useProductFilters({
 				updateFilters({ sizes: selectedSizes.filter((s) => s !== value) });
 			} else if (key === "price") {
 				updateFilters({ price: null });
+			} else if (key.startsWith(FACET_FILTER_PARAM_PREFIX)) {
+				handleFacetToggle(key.slice(FACET_FILTER_PARAM_PREFIX.length), value);
 			}
 		},
-		[resolvedCategories, categoryOptions, selectedCategories, selectedColors, selectedSizes, updateFilters],
+		[
+			resolvedCategories,
+			categoryOptions,
+			selectedCategories,
+			selectedColors,
+			selectedSizes,
+			updateFilters,
+			handleFacetToggle,
+		],
 	);
 
 	const handleClearFilters = useCallback(() => {
@@ -251,6 +308,7 @@ export function useProductFilters({
 			setOptimisticColors([]);
 			setOptimisticSizes([]);
 			setOptimisticPriceRange(null);
+			setOptimisticFacets({});
 			const query = searchParams.get("query");
 			const next = new URLSearchParams();
 			if (query) next.set("query", query);
@@ -266,6 +324,7 @@ export function useProductFilters({
 		setOptimisticColors,
 		setOptimisticSizes,
 		setOptimisticPriceRange,
+		setOptimisticFacets,
 	]);
 
 	const colorOptions = useMemo(
@@ -305,11 +364,25 @@ export function useProductFilters({
 		});
 
 		resolvedCategories.forEach((cat) => {
-			filters.unshift({ key: "category", label: "Category", value: cat.name });
+			filters.unshift({ key: "category", label: "Category", value: cat.name, path: cat.path });
 		});
 
+		for (const [field, values] of Object.entries(selectedFacets)) {
+			for (const value of values) {
+				filters.push({ key: `${FACET_FILTER_PARAM_PREFIX}${field}`, label: field, value });
+			}
+		}
+
 		return filters;
-	}, [selectedColors, selectedSizes, selectedPriceRange, resolvedCategories, colorLabels, sizeLabels]);
+	}, [
+		selectedColors,
+		selectedSizes,
+		selectedPriceRange,
+		resolvedCategories,
+		colorLabels,
+		sizeLabels,
+		selectedFacets,
+	]);
 
 	const resultCount = totalCount ?? filteredProducts.length;
 
@@ -323,6 +396,7 @@ export function useProductFilters({
 		selectedColors,
 		selectedSizes,
 		selectedPriceRange,
+		selectedFacets,
 		sortValue,
 		isPending,
 		activeFilters,
@@ -332,6 +406,8 @@ export function useProductFilters({
 		handleSizeToggle,
 		handlePriceRangeChange,
 		handleSortChange,
+		handleFacetToggle,
+		handleFacetSelect,
 		handleRemoveFilter,
 		handleClearFilters,
 	};

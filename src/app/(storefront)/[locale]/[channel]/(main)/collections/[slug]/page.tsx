@@ -148,6 +148,7 @@ async function CollectionProducts({ params: paramsPromise }: { params: PageProps
 			facetsPlacement={templates.plp.facets}
 			providerId={listingProviderFor("collection").id}
 			sorts={payload.sorts}
+			facets={payload.facets}
 		/>
 	);
 }

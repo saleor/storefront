@@ -1,0 +1,174 @@
+/**
+ * Saleor Search: the catalog served through a Typesense-compatible API.
+ *
+ * Client-safe. Indexes, searched fields, filters and sort orders come from the store's
+ * settings (`./settings`, read on the server), never from this code. The key can only
+ * search this store's indexes, so the header search box queries the engine from the browser.
+ */
+import { Client } from "typesense";
+import type { DocumentSchema, SearchParams } from "typesense";
+
+/** How to render a filter; one this storefront does not know renders as `list`. */
+export type SearchFacet = {
+	field: string;
+	label: string;
+	display: "list" | "swatch" | "range" | "boolean" | "hierarchy" | (string & {});
+};
+
+export type SearchSort = { id: string; label: string; sort_by: string };
+
+type ContentType = "categories" | "pages" | "collections";
+
+export type ContentSettings = SearchParams<DocumentSchema> & { facets?: SearchFacet[] };
+
+/** One channel's indexes and search parameters in one language. */
+export type LanguageSettings = {
+	indexes: { products: string } & Partial<Record<ContentType, string>>;
+	products: SearchParams<ProductDoc> & {
+		/** Newer than the client's types. */
+		synonym_prefix?: boolean;
+		facets: SearchFacet[];
+		sorts: SearchSort[];
+	};
+} & Partial<Record<ContentType, ContentSettings>>;
+
+export type SaleorSearchSettings = {
+	version: number;
+	updatedAt: string;
+	searchHost: string;
+	channels: Record<string, { defaultLanguage: string; languages: Record<string, LanguageSettings> }>;
+};
+
+export type ReferenceDoc = {
+	name: string;
+	entity: "Product" | "ProductVariant" | "Page" | "Category" | "Collection" | (string & {});
+	id: string;
+	slug?: string;
+};
+
+/** A product variant, as the products index stores it. A field the merchant hid is absent. */
+export type ProductDoc = DocumentSchema & {
+	productId: string;
+	productName?: string;
+	variantName?: string;
+	slug: string;
+	price?: number;
+	minPrice?: number;
+	maxPrice?: number;
+	currency?: string;
+	inStock?: boolean;
+	variantsCount?: number;
+	media?: Array<{ type?: string; url?: string }>;
+	references?: Record<string, ReferenceDoc[]>;
+};
+
+export type CategoryDoc = DocumentSchema & {
+	categoryName?: string;
+	slug?: string;
+	level?: number;
+	/** Parent names, top first. */
+	path?: string[];
+	/** The same parents as `path`. */
+	ancestors?: Array<{ id: string; slug: string }>;
+};
+
+export type PageDoc = DocumentSchema & { title?: string; content?: string; slug?: string };
+
+export type CollectionDoc = DocumentSchema & {
+	collectionName?: string;
+	slug?: string;
+	backgroundImage?: { url?: string; alt?: string };
+};
+
+/** What the browser search box needs: no filters or sort orders, those belong to listings. */
+export type SearchBoxConfig = { searchHost: string; language: LanguageSettings };
+
+export const SALEOR_SEARCH_API_KEY = process.env.NEXT_PUBLIC_SALEOR_SEARCH_API_KEY ?? "";
+
+const clients = new Map<string, Client>();
+
+/** One client per search host. Build it at request time: the client reads `Date.now()`. */
+export function saleorSearchClient(searchHost: string): Client {
+	const existing = clients.get(searchHost);
+	if (existing) return existing;
+	const url = new URL(searchHost);
+	const protocol = url.protocol.replace(":", "");
+	const client = new Client({
+		nodes: [
+			{
+				host: url.hostname,
+				port: Number(url.port) || (protocol === "https" ? 443 : 80),
+				protocol,
+				path: url.pathname.replace(/\/$/, ""),
+			},
+		],
+		apiKey: SALEOR_SEARCH_API_KEY,
+	});
+	clients.set(searchHost, client);
+	return client;
+}
+
+/**
+ * The channel's settings in this locale; a locale without its own indexes uses the channel
+ * language. `null` when the channel has nothing to search yet.
+ */
+export function languageSettings(
+	settings: SaleorSearchSettings,
+	channel: string,
+	locale: string,
+): LanguageSettings | null {
+	const channelSettings = settings.channels[channel];
+	if (!channelSettings) return null;
+	return (
+		channelSettings.languages[locale] ?? channelSettings.languages[channelSettings.defaultLanguage] ?? null
+	);
+}
+
+/** Search box: products, categories, pages and collections matching the text, in one request. */
+export async function searchEverything(client: Client, language: LanguageSettings, q: string) {
+	const { facets: _facets, sorts: _sorts, ...products } = language.products;
+	// A type the store doesn't index in this channel is left out
+	const types = (["categories", "pages", "collections"] as const).filter((type) => language.indexes[type]);
+	const { results } = await client.multiSearch.perform<DocumentSchema[]>(
+		{
+			searches: [
+				{ collection: language.indexes.products, ...products },
+				...types.map((type) => {
+					const { facets: _typeFacets, ...params } = language[type] ?? {};
+					return { collection: language.indexes[type]!, ...params, per_page: 5 };
+				}),
+			],
+		},
+		{ q },
+	);
+	const [productResults, ...others] = results;
+	const documents = <T>(index: number) =>
+		(others[index]?.hits ?? []).map((hit) => hit.document as unknown as T);
+	const at = (type: ContentType) => types.indexOf(type as (typeof types)[number]);
+	return {
+		products: (productResults?.grouped_hits ?? []).flatMap((group) =>
+			group.hits[0] ? [group.hits[0].document as ProductDoc] : [],
+		),
+		categories: at("categories") === -1 ? [] : documents<CategoryDoc>(at("categories")),
+		pages: at("pages") === -1 ? [] : documents<PageDoc>(at("pages")),
+		collections: at("collections") === -1 ? [] : documents<CollectionDoc>(at("collections")),
+	};
+}
+
+/**
+ * Backtick-quoted filter value. Typesense has no escape for a backtick inside one, so it is dropped.
+ * Booleans stay bare: a bool field such as `inStock` rejects a quoted `true`.
+ */
+export function filterValue(value: string): string {
+	if (value === "true" || value === "false") return value;
+	return `\`${value.replaceAll("`", "")}\``;
+}
+
+/** Storefront path of a referenced or searched object; `null` when it has no page of its own. */
+export function entityPath(entity: ReferenceDoc["entity"], slug: string | undefined): string | null {
+	if (!slug) return null;
+	const kind = { Product: "products", Page: "pages", Category: "categories", Collection: "collections" }[
+		entity as string
+	];
+	return kind ? `/${kind}/${encodeURIComponent(slug)}` : null;
+}

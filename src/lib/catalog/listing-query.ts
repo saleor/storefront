@@ -14,13 +14,15 @@ export type ListingPageInfo = {
 	hasPreviousPage: boolean;
 	startCursor?: string | null;
 	endCursor?: string | null;
+	/** 1-based page when the provider pages by offset. Absent for cursor pages. */
+	page?: number;
 };
 
 export type ListingPayload = {
 	products: ProductCardView[];
 	pageInfo: ListingPageInfo;
 	totalCount: number;
-	resolvedCategories: Array<{ slug: string; id: string; name: string }>;
+	resolvedCategories: Array<{ slug: string; id: string; name: string; path?: string[] }>;
 	facets?: FacetView[];
 	sorts?: SortId[];
 	page?: CursorPageInfo | OffsetPageInfo;
@@ -38,6 +40,21 @@ const LISTING_QUERY_KEYS = [
 	"query",
 	"page",
 ] as const;
+
+/** Provider facets live in `f.<field>` params, one per value, so values may contain commas. */
+export const FACET_FILTER_PARAM_PREFIX = "f.";
+
+export function facetFiltersFromSearchParams(
+	searchParams: URLSearchParams,
+): Record<string, string[]> | undefined {
+	const filters: Record<string, string[]> = {};
+	for (const [key, value] of searchParams) {
+		if (!key.startsWith(FACET_FILTER_PARAM_PREFIX) || !value) continue;
+		const field = key.slice(FACET_FILTER_PARAM_PREFIX.length);
+		if (field) (filters[field] ??= []).push(value);
+	}
+	return Object.keys(filters).length > 0 ? filters : undefined;
+}
 
 function firstString(value: string | string[] | null | undefined): string | undefined {
 	if (value == null) return undefined;
@@ -64,7 +81,8 @@ export function isCanonicalListingView(params: ListingViewParams): boolean {
 		!hasListingValue(params.sizes) &&
 		!hasListingValue(params.categories) &&
 		!hasListingValue(params.query) &&
-		!hasListingValue(params.page)
+		!hasListingValue(params.page) &&
+		!params.filters
 	);
 }
 
@@ -79,6 +97,7 @@ export function listingViewFromSearchParams(searchParams: URLSearchParams): List
 		categories: firstString(searchParams.get("categories")),
 		query: firstString(searchParams.get("query")),
 		page: firstString(searchParams.get("page")),
+		filters: facetFiltersFromSearchParams(searchParams),
 	};
 }
 
@@ -93,7 +112,16 @@ export function listingViewFromRecord(params: ListingViewParams): ListingViewPar
 		categories: firstString(params.categories),
 		query: firstString(params.query),
 		page: firstString(params.page),
+		filters: params.filters,
 	};
+}
+
+function appendFacetFilters(target: URLSearchParams, filters: ListingViewParams["filters"]): void {
+	for (const field of Object.keys(filters ?? {}).sort()) {
+		for (const value of [...(filters?.[field] ?? [])].sort()) {
+			target.append(`${FACET_FILTER_PARAM_PREFIX}${field}`, value);
+		}
+	}
 }
 
 /** Stable key of the listing params. Ignores analytics params and key order. */
@@ -104,6 +132,7 @@ export function listingViewKey(params: ListingViewParams): string {
 		const value = view[key];
 		if (typeof value === "string" && value) target.set(key, value);
 	}
+	appendFacetFilters(target, view.filters);
 	return target.toString();
 }
 
@@ -126,4 +155,5 @@ export function applyListingSearchParams(
 		const value = firstString(input.view[key]);
 		if (value) target.set(key, value);
 	}
+	appendFacetFilters(target, input.view.filters);
 }

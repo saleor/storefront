@@ -13,6 +13,7 @@ export function toListingPayload(result: ListingResult): ListingPayload {
 			: {
 					hasNextPage: result.page.hasNextPage,
 					hasPreviousPage: result.page.hasPreviousPage,
+					page: result.page.number,
 				};
 	return {
 		products: result.items,

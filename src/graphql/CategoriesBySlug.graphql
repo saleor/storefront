@@ -7,6 +7,13 @@ query CategoriesBySlug($slugs: [String!]!, $first: Int = 20) {
 				id
 				slug
 				name
+				ancestors(first: 5) {
+					edges {
+						node {
+							name
+						}
+					}
+				}
 			}
 		}
 	}
