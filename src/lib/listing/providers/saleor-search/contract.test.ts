@@ -48,8 +48,13 @@ const SETTINGS: SaleorSearchSettings = {
 						facets: [
 							{ field: "categories.lvl0", label: "Category", display: "hierarchy" },
 							{ field: "inStock", label: "In stock", display: "boolean" },
-							{ field: "price", label: "Price", display: "range" },
-							{ field: "attributes.release-date", label: "Release Date", display: "range" },
+							{ field: "price", label: "Price", display: "range", valueType: "number" },
+							{
+								field: "dates.release-date",
+								label: "Release Date",
+								display: "range",
+								valueType: "date",
+							},
 							{ field: "attributes.waterproof", label: "Waterproof", display: "boolean" },
 							{ field: "attributes.color", label: "Color", display: "swatch" },
 							{ field: "colors", label: "Colors", display: "carousel" },
@@ -74,12 +79,13 @@ const FACET_COUNTS = [
 	{ field_name: "colors", counts: [{ value: "blue", count: 4 }] },
 	{ field_name: "price", counts: [{ value: "10", count: 1 }], stats: { min: 9.99, max: 24.5 } },
 	{
-		field_name: "attributes.release-date",
+		field_name: "dates.release-date",
 		counts: [
-			{ value: "2023-06-01", count: 2 },
-			{ value: "2022-01-01", count: 4 },
-			{ value: "2022-06-15", count: 1 },
+			{ value: "1685577600", count: 2 },
+			{ value: "1640995200", count: 4 },
 		],
+		// 2022-01-01 and 2023-06-01, UTC
+		stats: { min: 1640995200, max: 1685577600 },
 	},
 	{
 		field_name: "attributes.waterproof",
@@ -176,7 +182,7 @@ describe("saleor-search listing provider", () => {
 			"categories.lvl2",
 			"inStock",
 			"price",
-			"attributes.release-date",
+			"dates.release-date",
 			"attributes.waterproof",
 			"attributes.color",
 			"colors",
@@ -185,14 +191,14 @@ describe("saleor-search listing provider", () => {
 			{ id: "categories", label: "Category", control: "tree" },
 			{ id: "inStock", label: "In stock", control: "boolean" },
 			{ id: "price", label: "Price", control: "range" },
-			{ id: "attributes.release-date", label: "Release Date", control: "range" },
+			{ id: "dates.release-date", label: "Release Date", control: "range" },
 			{ id: "attributes.waterproof", label: "Waterproof", control: "boolean" },
 			{ id: "attributes.color", label: "Color", control: "swatch" },
 			{ id: "colors", label: "Colors", control: "chip" },
 		]);
 		const facet = (id: string) => result?.facets.find((f) => f.id === id);
 		expect(facet("price")?.bounds).toEqual({ min: "9", max: "25" });
-		expect(facet("attributes.release-date")?.bounds).toEqual({ min: "2022-01-01", max: "2023-06-01" });
+		expect(facet("dates.release-date")?.bounds).toEqual({ min: "2022-01-01", max: "2023-06-01" });
 		expect(facet("attributes.waterproof")?.values.map((value) => value.value)).toEqual(["true", "false"]);
 		expect(facet("attributes.color")?.values[0]).toMatchObject({ value: "Navy", hex: expect.any(String) });
 	});
@@ -214,13 +220,13 @@ describe("saleor-search listing provider", () => {
 			selections: {
 				"attributes.waterproof": ["true"],
 				inStock: ["true"],
-				"attributes.release-date": ["2022-03-01.."],
+				"dates.release-date": ["2022-03-01..2022-03-31"],
 				nope: ["x"],
 			},
 			range: { price: { min: 0, max: 50 } },
 		});
 		expect(productSearch()?.filter_by).toBe(
-			"categoryIds:=[`c-tshirts`] && attributes.waterproof:=[true] && inStock:=[true] && price:>=0 && price:<=50 && attributes.release-date:=[`2023-06-01`,`2022-06-15`]",
+			"categoryIds:=[`c-tshirts`] && attributes.waterproof:=[true] && inStock:=[true] && dates.release-date:>=1646092800 && dates.release-date:<=1648771199 && price:>=0 && price:<=50",
 		);
 		expect(result?.items[0]).toMatchObject({
 			href: "/en/default-channel/products/product-0",

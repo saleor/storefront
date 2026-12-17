@@ -10,7 +10,6 @@ import {
 	filterValue,
 	languageSettings,
 	type CategoryDoc,
-	type LanguageSettings,
 	type ProductDoc,
 	type SaleorSearchSettings,
 	type SearchFacet,
@@ -66,59 +65,37 @@ function parseRange(raw: string | undefined): { min?: string; max?: string } | n
 	return { ...(match[1] && { min: match[1] }), ...(match[2] && { max: match[2] }) };
 }
 
-function compareValues(a: string, b: string): number {
-	const [x, y] = [Number(a), Number(b)];
-	return Number.isFinite(x) && Number.isFinite(y) ? x - y : a.localeCompare(b);
-}
-
 type FacetCount = {
 	field_name: unknown;
 	counts: Array<{ value: string; count: number }>;
 	stats?: { min?: number; max?: number };
 };
 
-/**
- * Range filters. A numeric field filters by bounds; a string field (a date, a number the index
- * stores as text) cannot, so its values inside the range are listed instead. One extra request,
- * only when a range is chosen, reads which kind each field is and its values.
- */
-async function rangeFilters(
-	engine: Client,
-	language: LanguageSettings,
-	ranges: Map<string, { min?: string; max?: string }>,
-): Promise<string[]> {
-	const result = await engine
-		.collections<ProductDoc>(language.indexes.products)
-		.documents()
-		.search({
-			q: "*",
-			query_by: language.products.query_by,
-			per_page: 0,
-			facet_by: [...ranges.keys()].join(","),
-			max_facet_values: 250,
-		});
-	return ((result.facet_counts ?? []) as FacetCount[]).flatMap((facet) => {
-		const field = String(facet.field_name);
-		const range = ranges.get(field);
-		if (!range) return [];
-		if (facet.stats?.min != null) {
-			const sides = [
-				Number.isFinite(Number(range.min)) && range.min ? `${field}:>=${Number(range.min)}` : null,
-				Number.isFinite(Number(range.max)) && range.max ? `${field}:<=${Number(range.max)}` : null,
-			].filter(Boolean);
-			return sides.length > 0 ? [sides.join(" && ")] : [];
-		}
-		const inside = facet.counts
-			.map(({ value }) => value)
-			.filter(
-				(value) =>
-					(!range.min || compareValues(value, range.min) >= 0) &&
-					(!range.max || compareValues(value, range.max) <= 0),
-			);
-		// No value inside: a filter on the range text itself matches nothing, as it should
-		const values = inside.length > 0 ? inside : [`${range.min ?? ""}..${range.max ?? ""}`];
-		return [`${field}:=[${values.map(filterValue).join(",")}]`];
-	});
+const DAY_SECONDS = 86400;
+
+/** A range side as the engine compares it. A `YYYY-MM-DD` date is Unix seconds; a max covers its whole day. */
+function rangeBound(value: string | undefined, side: "min" | "max", facet: SearchFacet): number | null {
+	if (!value) return null;
+	if (facet.valueType === "date") {
+		const ms = Date.parse(`${value}T00:00:00Z`);
+		return Number.isFinite(ms) ? ms / 1000 + (side === "max" ? DAY_SECONDS - 1 : 0) : null;
+	}
+	const number = Number(value);
+	return Number.isFinite(number) ? number : null;
+}
+
+function rangeFilter(facet: SearchFacet, range: { min?: string; max?: string }): string | null {
+	const min = rangeBound(range.min, "min", facet);
+	const max = rangeBound(range.max, "max", facet);
+	const sides = [
+		min != null ? `${facet.field}:>=${min}` : null,
+		max != null ? `${facet.field}:<=${max}` : null,
+	].filter(Boolean);
+	return sides.length > 0 ? sides.join(" && ") : null;
+}
+
+function isoDate(seconds: number): string {
+	return new Date(seconds * 1000).toISOString().slice(0, 10);
 }
 
 function toCard(product: ProductDoc, query: ListingQuery): ProductCardView {
@@ -188,11 +165,13 @@ function toFacet(facet: SearchFacet, count: FacetCount | undefined, query: Listi
 	const display = displayOf(facet);
 	const base = { id: facet.field, labelKey: facet.field, label: facet.label };
 	if (display === "range") {
-		const sorted = count.counts.map(({ value }) => value).sort(compareValues);
+		// Bounds come from the engine's stats, which only a numeric field has
+		const { min, max } = count.stats ?? {};
+		if (min == null || max == null) return null;
 		const bounds =
-			count.stats?.min != null && count.stats.max != null
-				? { min: String(Math.floor(count.stats.min)), max: String(Math.ceil(count.stats.max)) }
-				: { min: sorted[0], max: sorted.at(-1) ?? sorted[0] };
+			facet.valueType === "date"
+				? { min: isoDate(min), max: isoDate(max) }
+				: { min: String(Math.floor(min)), max: String(Math.ceil(max)) };
 		return { ...base, control: "range", values: [], bounds };
 	}
 	const selected = new Set(query.selections[facet.field] ?? []);
@@ -252,8 +231,8 @@ export function createSaleorSearchListingProvider({
 					),
 				),
 			];
-			const rangeFields = new Set(
-				facets.filter((facet) => displayOf(facet) === "range").map((facet) => facet.field),
+			const rangeFacets = new Map(
+				facets.filter((facet) => displayOf(facet) === "range").map((facet) => [facet.field, facet]),
 			);
 
 			const filters: string[] = [];
@@ -287,7 +266,7 @@ export function createSaleorSearchListingProvider({
 			const ranges = new Map<string, { min?: string; max?: string }>();
 			for (const [field, values] of Object.entries(query.selections)) {
 				if (!allowed.has(field) || values.length === 0) continue;
-				if (rangeFields.has(field)) {
+				if (rangeFacets.has(field)) {
 					const range = parseRange(values[0]);
 					if (range) ranges.set(field, range);
 					continue;
@@ -295,13 +274,16 @@ export function createSaleorSearchListingProvider({
 				filters.push(`${field}:=[${values.map(filterValue).join(",")}]`);
 			}
 			for (const [field, range] of Object.entries(query.range ?? {})) {
-				if (!range || !rangeFields.has(field) || ranges.has(field)) continue;
+				if (!range || !rangeFacets.has(field) || ranges.has(field)) continue;
 				ranges.set(field, {
 					...(range.min != null && { min: String(range.min) }),
 					...(range.max != null && { max: String(range.max) }),
 				});
 			}
-			if (ranges.size > 0) filters.push(...(await rangeFilters(engine, language, ranges)));
+			for (const [field, range] of ranges) {
+				const filter = rangeFilter(rangeFacets.get(field)!, range);
+				if (filter) filters.push(filter);
+			}
 
 			const offered = sorts.filter((sort) => {
 				const id = sortIdOf(sort.id);

@@ -13,6 +13,8 @@ export type SearchFacet = {
 	field: string;
 	label: string;
 	display: "list" | "swatch" | "range" | "boolean" | "hierarchy" | (string & {});
+	/** `range` only: a `date` field holds Unix seconds. */
+	valueType?: "number" | "date" | (string & {});
 };
 
 export type SearchSort = { id: string; label: string; sort_by: string };
