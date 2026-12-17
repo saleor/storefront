@@ -15,7 +15,7 @@ import {
 	type SaleorSearchSettings,
 	type SearchFacet,
 } from "@/lib/saleor-search";
-import { getSaleorSearchSettings } from "@/lib/custom/saleor-search-settings";
+import { getSaleorSearchCategories, getSaleorSearchSettings } from "@/lib/custom/saleor-search";
 import { saleorSearchServerClient } from "@/lib/saleor-search/server";
 import { buildStorefrontPath } from "@/lib/storefront-path";
 import {
@@ -47,13 +47,16 @@ function displayOf(facet: SearchFacet): string {
 	return DISPLAYS.has(facet.display) ? facet.display : "list";
 }
 
-// ponytail: fixed depth; read it from the settings if a store nests categories deeper
-const HIERARCHY_DEPTH = 5;
-
-/** `categories.lvl0` → the hierarchy's base field and its level fields (`categories.lvl0`..`lvl4`). */
-function hierarchyOf(facet: SearchFacet) {
+/**
+ * `categories.lvl0` → the hierarchy's base field and its level fields, one per level the
+ * categories index holds. A level the index lacks would fail the search, so without that index
+ * only the configured field is asked for.
+ */
+function hierarchyOf(facet: SearchFacet, categories: readonly CategoryDoc[]) {
 	const base = facet.field.replace(/\.lvl\d+$/, "");
-	return { base, fields: Array.from({ length: HIERARCHY_DEPTH }, (_, level) => `${base}.lvl${level}`) };
+	if (categories.length === 0) return { base, fields: [facet.field] };
+	const depth = Math.max(...categories.map((category) => category.level ?? 0)) + 1;
+	return { base, fields: Array.from({ length: depth }, (_, level) => `${base}.lvl${level}`) };
 }
 
 /** `"10..50"`, `"10.."`, `"..50"` → its sides; anything else → null. */
@@ -66,12 +69,6 @@ function parseRange(raw: string | undefined): { min?: string; max?: string } | n
 function compareValues(a: string, b: string): number {
 	const [x, y] = [Number(a), Number(b)];
 	return Number.isFinite(x) && Number.isFinite(y) ? x - y : a.localeCompare(b);
-}
-
-/** Saleor indexes a boolean attribute as `"Waterproof: Yes"`; the filter title already names it. */
-function valueLabel(value: string): string {
-	const separator = value.lastIndexOf(": ");
-	return separator === -1 ? value : value.slice(separator + 2);
 }
 
 type FacetCount = {
@@ -159,12 +156,13 @@ function toCard(product: ProductDoc, query: ListingQuery): ProductCardView {
  */
 function toTree(
 	facet: SearchFacet,
+	categoryList: readonly CategoryDoc[],
 	counts: Map<string, FacetCount>,
 	query: ListingQuery,
 	pageCategory?: string,
 	categoryHrefs?: ReadonlyMap<string, string>,
 ): FacetView | null {
-	const { base, fields } = hierarchyOf(facet);
+	const { base, fields } = hierarchyOf(facet, categoryList);
 	const values: FacetValueView[] = fields.flatMap((field) =>
 		(counts.get(field)?.counts ?? []).map(({ value, count }) => {
 			const parts = value.split(" > ");
@@ -202,7 +200,7 @@ function toFacet(facet: SearchFacet, count: FacetCount | undefined, query: Listi
 		const hex = display === "swatch" ? getColorHex({ name: value }) : undefined;
 		return {
 			value,
-			label: display === "boolean" ? valueLabel(value) : value,
+			label: value,
 			count: n,
 			selected: selected.has(value),
 			...(hex && { hex }),
@@ -210,17 +208,6 @@ function toFacet(facet: SearchFacet, count: FacetCount | undefined, query: Listi
 	});
 	const control = display === "boolean" ? "boolean" : display === "swatch" ? "swatch" : "chip";
 	return { ...base, control, values };
-}
-
-/** Every category doc of the index. `slug` is not filterable, so the page category is matched here. */
-async function listCategories(engine: Client, index: string): Promise<CategoryDoc[]> {
-	const documents = engine.collections<CategoryDoc>(index).documents();
-	const categories: CategoryDoc[] = [];
-	for (let page = 1; ; page++) {
-		const result = await documents.search({ q: "*", query_by: "categoryName", per_page: 100, page });
-		categories.push(...(result.hits ?? []).map((hit) => hit.document));
-		if (page * 100 >= result.found) return categories;
-	}
 }
 
 /** The category's full path ("Apparel > Shirts"), its value in the hierarchy facet. */
@@ -231,9 +218,11 @@ function categoryPath(category: CategoryDoc): string {
 export function createSaleorSearchListingProvider({
 	settings = getSaleorSearchSettings,
 	client = saleorSearchServerClient,
+	categories: loadCategories = getSaleorSearchCategories,
 }: {
 	settings?: () => Promise<SaleorSearchSettings>;
 	client?: (searchHost: string) => Promise<Client>;
+	categories?: (searchHost: string, index: string) => Promise<CategoryDoc[]>;
 } = {}): ListingProvider {
 	return {
 		id: "saleor-search",
@@ -252,9 +241,15 @@ export function createSaleorSearchListingProvider({
 			const { facets, sorts, ...params } = language.products;
 
 			const hierarchy = facets.find((facet) => displayOf(facet) === "hierarchy");
+			const categories =
+				hierarchy && language.indexes.categories
+					? await loadCategories(all.searchHost, language.indexes.categories)
+					: [];
 			const facetBy = [
 				...new Set(
-					facets.flatMap((facet) => (facet === hierarchy ? hierarchyOf(facet).fields : [facet.field])),
+					facets.flatMap((facet) =>
+						facet === hierarchy ? hierarchyOf(facet, categories).fields : [facet.field],
+					),
 				),
 			];
 			const rangeFields = new Set(
@@ -268,12 +263,9 @@ export function createSaleorSearchListingProvider({
 			if (query.surface.kind === "search") {
 				q = query.surface.text;
 			} else if (query.surface.kind === "category") {
-				if (!language.indexes.categories || !hierarchy) {
-					throw new Error(
-						"Category pages need a categories index and a hierarchy filter in the search settings",
-					);
+				if (!language.indexes.categories) {
+					throw new Error("Category pages need a categories index in the search settings");
 				}
-				const categories = await listCategories(engine, language.indexes.categories);
 				const slug = query.surface.slug;
 				const category = categories.find((doc) => doc.slug === slug);
 				if (!category) return null;
@@ -286,9 +278,8 @@ export function createSaleorSearchListingProvider({
 							: [];
 					}),
 				);
-				filters.push(
-					`${hierarchyOf(hierarchy).base}.lvl${category.level ?? 0}:=${filterValue(pageCategory)}`,
-				);
+				// The category and its subcategories: products list every parent in `categoryIds`
+				filters.push(`categoryIds:=[${filterValue(category.id)}]`);
 			}
 
 			// Only the settings' filters: a Saleor-style `?colors=` URL must not 400 the engine
@@ -343,7 +334,7 @@ export function createSaleorSearchListingProvider({
 				facets: facets.flatMap(
 					(facet) =>
 						(facet === hierarchy
-							? toTree(facet, counts, query, pageCategory, categoryHrefs)
+							? toTree(facet, categories, counts, query, pageCategory, categoryHrefs)
 							: toFacet(facet, counts.get(facet.field), query)) ?? [],
 				),
 				sorts: offered.map((sort) => sortIdOf(sort.id)!),

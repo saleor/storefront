@@ -60,9 +60,13 @@ export type ProductDoc = DocumentSchema & {
 	variantsCount?: number;
 	media?: Array<{ type?: string; url?: string }>;
 	references?: Record<string, ReferenceDoc[]>;
+	/** The product's category and all its parents, for scoping a category page to its subtree. */
+	categoryIds?: string[];
 };
 
 export type CategoryDoc = DocumentSchema & {
+	/** Saleor category id; product documents list it in `categoryIds`. */
+	id: string;
 	categoryName?: string;
 	slug?: string;
 	level?: number;

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { SearchIcon } from "lucide-react";
 import { SALEOR_SEARCH_API_KEY, languageSettings, type SearchBoxConfig } from "@/lib/saleor-search";
-import { getSaleorSearchSettings } from "@/lib/custom/saleor-search-settings";
+import { getSaleorSearchSettings } from "@/lib/custom/saleor-search";
 import { buildStorefrontPath } from "@/lib/storefront-path";
 import { SaleorSearchBox } from "./saleor-search-box";
 

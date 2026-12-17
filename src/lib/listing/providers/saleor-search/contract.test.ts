@@ -84,8 +84,8 @@ const FACET_COUNTS = [
 	{
 		field_name: "attributes.waterproof",
 		counts: [
-			{ value: "Waterproof: Yes", count: 3 },
-			{ value: "Waterproof: No", count: 2 },
+			{ value: "true", count: 3 },
+			{ value: "false", count: 2 },
 		],
 	},
 	{ field_name: "inStock", counts: [{ value: "true", count: 15 }] },
@@ -100,28 +100,29 @@ const FACET_COUNTS = [
 	},
 ];
 
-/** Stub engine: category `missing` is absent, everything else pages through CATALOG. */
+const category = (id: string, slug: string, categoryName: string, path: string[]) => ({
+	id,
+	slug,
+	categoryName,
+	level: path.length,
+	path,
+});
+
+/** The categories index; category `missing` is absent. */
+const CATEGORIES = [
+	category("c-tshirts", "t-shirts", "T-shirts", ["Apparel", "Shirts"]),
+	category("c-apparel", "apparel", "Apparel", []),
+	category("c-shirts", "shirts", "Shirts", ["Apparel"]),
+	category("c-polo", "polo-shirts-2", "Polo shirts", ["Apparel", "Shirts"]),
+];
+
+/** Stub engine: every search pages through CATALOG. */
 function stubClient(): Client {
 	return {
 		collections: (collection: string) => ({
 			documents: () => ({
 				search: async (params: Params) => {
 					calls.push({ collection, params });
-					if (collection.endsWith("_categories")) {
-						const category = (slug: string, categoryName: string, path: string[]) => ({
-							slug,
-							categoryName,
-							level: path.length,
-							path,
-						});
-						const documents = [
-							category("t-shirts", "T-shirts", ["Apparel", "Shirts"]),
-							category("apparel", "Apparel", []),
-							category("shirts", "Shirts", ["Apparel"]),
-							category("polo-shirts-2", "Polo shirts", ["Apparel", "Shirts"]),
-						];
-						return { found: documents.length, hits: documents.map((document) => ({ document })) };
-					}
 					const perPage = params.per_page ?? 10;
 					const start = ((params.page ?? 1) - 1) * perPage;
 					const requested = new Set(params.facet_by?.split(","));
@@ -143,6 +144,7 @@ function stubClient(): Client {
 const provider = createSaleorSearchListingProvider({
 	settings: async () => SETTINGS,
 	client: async () => stubClient(),
+	categories: async () => CATEGORIES,
 });
 
 const query: ListingQuery = {
@@ -172,8 +174,6 @@ describe("saleor-search listing provider", () => {
 			"categories.lvl0",
 			"categories.lvl1",
 			"categories.lvl2",
-			"categories.lvl3",
-			"categories.lvl4",
 			"inStock",
 			"price",
 			"attributes.release-date",
@@ -193,7 +193,7 @@ describe("saleor-search listing provider", () => {
 		const facet = (id: string) => result?.facets.find((f) => f.id === id);
 		expect(facet("price")?.bounds).toEqual({ min: "9", max: "25" });
 		expect(facet("attributes.release-date")?.bounds).toEqual({ min: "2022-01-01", max: "2023-06-01" });
-		expect(facet("attributes.waterproof")?.values.map((value) => value.label)).toEqual(["Yes", "No"]);
+		expect(facet("attributes.waterproof")?.values.map((value) => value.value)).toEqual(["true", "false"]);
 		expect(facet("attributes.color")?.values[0]).toMatchObject({ value: "Navy", hex: expect.any(String) });
 	});
 
@@ -212,7 +212,7 @@ describe("saleor-search listing provider", () => {
 			...query,
 			surface: { kind: "category", slug: "t-shirts" },
 			selections: {
-				"attributes.waterproof": ["Waterproof: Yes"],
+				"attributes.waterproof": ["true"],
 				inStock: ["true"],
 				"attributes.release-date": ["2022-03-01.."],
 				nope: ["x"],
@@ -220,7 +220,7 @@ describe("saleor-search listing provider", () => {
 			range: { price: { min: 0, max: 50 } },
 		});
 		expect(productSearch()?.filter_by).toBe(
-			"categories.lvl2:=`Apparel > Shirts > T-shirts` && attributes.waterproof:=[`Waterproof: Yes`] && inStock:=[true] && price:>=0 && price:<=50 && attributes.release-date:=[`2023-06-01`,`2022-06-15`]",
+			"categoryIds:=[`c-tshirts`] && attributes.waterproof:=[true] && inStock:=[true] && price:>=0 && price:<=50 && attributes.release-date:=[`2023-06-01`,`2022-06-15`]",
 		);
 		expect(result?.items[0]).toMatchObject({
 			href: "/en/default-channel/products/product-0",
