@@ -29,6 +29,7 @@ import type { FacetValueView, FacetView } from "@/lib/storefront/contract/listin
 import { CategoryPath } from "./category-path";
 import { FacetRange } from "./facet-range";
 import { FacetTree } from "./facet-tree";
+import { swatchStyle } from "./utils";
 
 export type SortOption =
 	| "featured"
@@ -310,11 +311,8 @@ export function FilterBar({
 		return null;
 	};
 	const swatchDot = (option: FacetValueView, size: string) =>
-		option.hex && (
-			<span
-				className={cn("shrink-0 rounded-full border border-border", size)}
-				style={{ backgroundColor: option.hex }}
-			/>
+		(option.hex || option.image) && (
+			<span className={cn("shrink-0 rounded-full border border-border", size)} style={swatchStyle(option)} />
 		);
 	const selectedFacetCount = Object.values(selectedFacets).reduce((sum, values) => sum + values.length, 0);
 

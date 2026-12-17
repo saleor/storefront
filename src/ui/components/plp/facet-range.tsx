@@ -7,6 +7,15 @@ import { Input } from "@/ui/components/ui/input";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A side kept within the bounds; dates compare as `YYYY-MM-DD` text. */
+function clamp(value: string, bounds: { min: string; max: string }, date: boolean): string {
+	if (!value) return value;
+	if (date) return value < bounds.min ? bounds.min : value > bounds.max ? bounds.max : value;
+	const number = Number(value);
+	if (!Number.isFinite(number)) return "";
+	return String(Math.min(Math.max(number, Number(bounds.min)), Number(bounds.max)));
+}
+
 /**
  * Min and max inputs for a `range` facet. The selection is one value, `<min>..<max>`, either side
  * optional; both empty clears it. Remount with `key={value}` so a URL change resets the inputs.
@@ -50,7 +59,9 @@ export function FacetRange({
 			className="space-y-2"
 			onSubmit={(event) => {
 				event.preventDefault();
-				onChange(min || max ? `${min}..${max}` : null);
+				const date = type === "date";
+				const [from, to] = [clamp(min, bounds, date), clamp(max, bounds, date)];
+				onChange(from || to ? `${from}..${to}` : null);
 			}}
 		>
 			<div className="grid grid-cols-2 gap-2">

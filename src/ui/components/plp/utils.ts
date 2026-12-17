@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { localeConfig } from "@/config/locale";
 
 /**
@@ -9,4 +10,15 @@ export function formatPrice(amount: number, currency: string, locale: string = l
 		style: "currency",
 		currency: currency,
 	}).format(amount);
+}
+
+/** Fill of a color dot: the swatch image (a pattern) when there is one, else its hex. */
+export function swatchStyle(swatch: { hex?: string; image?: string }): CSSProperties {
+	return swatch.image
+		? {
+				backgroundImage: `url(${JSON.stringify(swatch.image)})`,
+				backgroundSize: "cover",
+				backgroundPosition: "center",
+			}
+		: { backgroundColor: swatch.hex };
 }

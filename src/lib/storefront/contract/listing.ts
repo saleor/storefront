@@ -69,7 +69,12 @@ export interface ProductCardView {
 	badge?: "Sale" | "New" | null;
 	isBestseller?: boolean;
 	/** Color dots + facet options; `slug` is the URL / Saleor value slug. */
-	colors?: { name: string; slug: string; hex: string }[];
+	colors?: {
+		name: string;
+		slug: string;
+		hex: string;
+		/** Pattern swatch, drawn instead of `hex`. */ image?: string;
+	}[];
 	/** Size facet options; `slug` is the URL / Saleor value slug. */
 	sizes?: { name: string; slug: string }[];
 	/** Category for filtering */
@@ -102,6 +107,8 @@ export type FacetValueView = {
 	count?: number;
 	selected: boolean;
 	hex?: string;
+	/** Swatch image (a pattern), drawn instead of `hex`. */
+	image?: string;
 	/**
 	 * `tree` only. Selection field of this value when it is not the facet `id`
 	 * (one field per tree level, e.g. `categories.lvl1`).

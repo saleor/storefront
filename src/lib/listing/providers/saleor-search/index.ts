@@ -13,6 +13,7 @@ import {
 	type ProductDoc,
 	type SaleorSearchSettings,
 	type SearchFacet,
+	type Swatch,
 } from "@/lib/saleor-search";
 import { getSaleorSearchCategories, getSaleorSearchSettings } from "@/lib/custom/saleor-search";
 import { saleorSearchServerClient } from "@/lib/saleor-search/server";
@@ -122,6 +123,14 @@ function toCard(product: ProductDoc, query: ListingQuery): ProductCardView {
 		href: buildStorefrontPath(query.locale, query.channel, `/products/${encodeURIComponent(product.slug)}`),
 		hasVariants: (Number(product.variantsCount) || 0) > 1,
 		...(references.length > 0 && { references }),
+		...(product.swatches?.length && {
+			colors: product.swatches.map((swatch) => ({
+				name: swatch.name,
+				slug: swatch.name,
+				hex: swatch.hex ?? "",
+				...(swatch.image && { image: swatch.image }),
+			})),
+		}),
 	};
 }
 
@@ -160,7 +169,12 @@ function toTree(
 		: null;
 }
 
-function toFacet(facet: SearchFacet, count: FacetCount | undefined, query: ListingQuery): FacetView | null {
+function toFacet(
+	facet: SearchFacet,
+	count: FacetCount | undefined,
+	query: ListingQuery,
+	swatches: ReadonlyMap<string, Swatch>,
+): FacetView | null {
 	if (!count || count.counts.length === 0) return null;
 	const display = displayOf(facet);
 	const base = { id: facet.field, labelKey: facet.field, label: facet.label };
@@ -176,13 +190,16 @@ function toFacet(facet: SearchFacet, count: FacetCount | undefined, query: Listi
 	}
 	const selected = new Set(query.selections[facet.field] ?? []);
 	const values = count.counts.map(({ value, count: n }) => {
-		const hex = display === "swatch" ? getColorHex({ name: value }) : undefined;
+		// A value no product on this page carries falls back to the storefront's color names
+		const swatch = display === "swatch" ? swatches.get(value) : undefined;
+		const hex = display === "swatch" ? (swatch?.hex ?? getColorHex({ name: value })) : undefined;
 		return {
 			value,
 			label: value,
 			count: n,
 			selected: selected.has(value),
 			...(hex && { hex }),
+			...(swatch?.image && { image: swatch.image }),
 		};
 	});
 	const control = display === "boolean" ? "boolean" : display === "swatch" ? "swatch" : "chip";
@@ -280,10 +297,9 @@ export function createSaleorSearchListingProvider({
 					...(range.max != null && { max: String(range.max) }),
 				});
 			}
-			for (const [field, range] of ranges) {
-				const filter = rangeFilter(rangeFacets.get(field)!, range);
-				if (filter) filters.push(filter);
-			}
+			const rangeFilters = [...ranges].flatMap(
+				([field, range]) => rangeFilter(rangeFacets.get(field)!, range) ?? [],
+			);
 
 			const offered = sorts.filter((sort) => {
 				const id = sortIdOf(sort.id);
@@ -292,22 +308,49 @@ export function createSaleorSearchListingProvider({
 			const chosen = query.sort && sorts.find((sort) => sortIdOf(sort.id) === query.sort);
 			const sortBy = (chosen || sorts[0])?.sort_by;
 			const number = query.page.mode === "offset" ? query.page.number : 1;
-			const products = await engine
-				.collections<ProductDoc>(language.indexes.products)
-				.documents()
-				.search({
+			const hasSwatchFacet = facets.some((facet) => displayOf(facet) === "swatch");
+			const documentsApi = engine.collections<ProductDoc>(language.indexes.products).documents();
+			const allFilters = [...filters, ...rangeFilters];
+			const [products, unranged] = await Promise.all([
+				documentsApi.search({
 					q,
 					...params,
 					...(facetBy.length > 0 && { facet_by: facetBy.join(",") }),
 					...(sortBy && { sort_by: sortBy }),
-					...(filters.length > 0 && { filter_by: filters.join(" && ") }),
+					...(allFilters.length > 0 && { filter_by: allFilters.join(" && ") }),
 					page: number,
 					per_page: query.pageSize,
-				});
+				}),
+				// Beside it, without the ranges:
+				// - a chosen range narrows its own min and max, so bounds come from here and the
+				//   shopper can widen a range again;
+				// - every matching product's swatches, so each color filter value gets its dot,
+				//   not only the colors of the products on this page.
+				rangeFilters.length > 0 || hasSwatchFacet
+					? documentsApi.search({
+							q,
+							...params,
+							...(rangeFilters.length > 0 && { facet_by: [...rangeFacets.keys()].join(",") }),
+							...(filters.length > 0 && { filter_by: filters.join(" && ") }),
+							// ponytail: swatches of the first 100 products (the host's page limit); a bigger catalog needs swatch colors in the settings
+							...(hasSwatchFacet ? { include_fields: "swatches", per_page: 100 } : { per_page: 0 }),
+						})
+					: null,
+			]);
 
+			const documents = [products, unranged].flatMap((result) =>
+				(result?.grouped_hits ?? []).flatMap((group) => group.hits.map((hit) => hit.document)),
+			);
+			const swatches = new Map(
+				documents.flatMap((doc) => (doc.swatches ?? []).map((swatch) => [swatch.name, swatch] as const)),
+			);
 			const counts = new Map(
 				((products.facet_counts ?? []) as FacetCount[]).map((count) => [String(count.field_name), count]),
 			);
+			for (const count of (unranged?.facet_counts ?? []) as FacetCount[]) {
+				const field = String(count.field_name);
+				if (rangeFacets.has(field)) counts.set(field, count);
+			}
 			return {
 				items: (products.grouped_hits ?? []).flatMap((group) =>
 					group.hits[0] ? [toCard(group.hits[0].document, query)] : [],
@@ -317,7 +360,7 @@ export function createSaleorSearchListingProvider({
 					(facet) =>
 						(facet === hierarchy
 							? toTree(facet, categories, counts, query, pageCategory, categoryHrefs)
-							: toFacet(facet, counts.get(facet.field), query)) ?? [],
+							: toFacet(facet, counts.get(facet.field), query, swatches)) ?? [],
 				),
 				sorts: offered.map((sort) => sortIdOf(sort.id)!),
 				page: {

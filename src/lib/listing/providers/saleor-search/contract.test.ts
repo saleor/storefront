@@ -12,6 +12,7 @@ type Params = {
 	per_page?: number;
 	sort_by?: string;
 	max_facet_values?: number;
+	include_fields?: string;
 };
 
 const CATALOG = Array.from({ length: 15 }, (_, index) => ({
@@ -29,6 +30,13 @@ const CATALOG = Array.from({ length: 15 }, (_, index) => ({
 					brand: [{ entity: "Page", id: "UGFnZTo2", name: "CozyNest", slug: "cozynest" }],
 					variant: [{ entity: "ProductVariant", id: "UHJvZHVjdFZhcmlhbnQ6MQ==", name: "M" }],
 				}
+			: undefined,
+	swatches:
+		index === 0
+			? [
+					{ name: "Navy", hex: "#000080" },
+					{ name: "Plaid", image: "https://example.com/plaid.png" },
+				]
 			: undefined,
 }));
 
@@ -55,8 +63,8 @@ const SETTINGS: SaleorSearchSettings = {
 								display: "range",
 								valueType: "date",
 							},
-							{ field: "attributes.waterproof", label: "Waterproof", display: "boolean" },
-							{ field: "attributes.color", label: "Color", display: "swatch" },
+							{ field: "booleans.waterproof", label: "Waterproof", display: "boolean" },
+							{ field: "texts.color", label: "Color", display: "swatch" },
 							{ field: "colors", label: "Colors", display: "carousel" },
 						],
 						sorts: [
@@ -75,7 +83,13 @@ const SETTINGS: SaleorSearchSettings = {
 const calls: Array<{ collection: string; params: Params }> = [];
 
 const FACET_COUNTS = [
-	{ field_name: "attributes.color", counts: [{ value: "Navy", count: 4 }] },
+	{
+		field_name: "texts.color",
+		counts: [
+			{ value: "Navy", count: 4 },
+			{ value: "Plaid", count: 1 },
+		],
+	},
 	{ field_name: "colors", counts: [{ value: "blue", count: 4 }] },
 	{ field_name: "price", counts: [{ value: "10", count: 1 }], stats: { min: 9.99, max: 24.5 } },
 	{
@@ -88,7 +102,7 @@ const FACET_COUNTS = [
 		stats: { min: 1640995200, max: 1685577600 },
 	},
 	{
-		field_name: "attributes.waterproof",
+		field_name: "booleans.waterproof",
 		counts: [
 			{ value: "true", count: 3 },
 			{ value: "false", count: 2 },
@@ -132,13 +146,17 @@ function stubClient(): Client {
 					const perPage = params.per_page ?? 10;
 					const start = ((params.page ?? 1) - 1) * perPage;
 					const requested = new Set(params.facet_by?.split(","));
+					// A price range narrows the price stats, as the engine does
+					const priced = params.filter_by?.includes("price:");
 					return {
 						found: CATALOG.length,
 						grouped_hits: CATALOG.slice(start, start + perPage).map((document) => ({
 							group_key: [document.productId],
 							hits: [{ document }],
 						})),
-						facet_counts: FACET_COUNTS.filter((count) => requested.has(count.field_name)),
+						facet_counts: FACET_COUNTS.filter((count) => requested.has(count.field_name)).map((count) =>
+							priced && count.field_name === "price" ? { ...count, stats: { min: 20, max: 30 } } : count,
+						),
 					};
 				},
 			}),
@@ -162,7 +180,11 @@ const query: ListingQuery = {
 	pageSize: 12,
 };
 
-const productSearch = () => calls.filter((call) => call.collection === "en_products").at(-1)?.params;
+/** The listing search, the one that pages; a helper search without the ranges may run beside it. */
+const productSearch = () =>
+	calls.filter((call) => call.collection === "en_products" && call.params.page !== undefined).at(-1)?.params;
+const helperSearch = () =>
+	calls.filter((call) => call.collection === "en_products" && call.params.page === undefined).at(-1)?.params;
 
 describe("saleor-search listing provider", () => {
 	runListingProviderContract(provider, { query });
@@ -183,8 +205,8 @@ describe("saleor-search listing provider", () => {
 			"inStock",
 			"price",
 			"dates.release-date",
-			"attributes.waterproof",
-			"attributes.color",
+			"booleans.waterproof",
+			"texts.color",
 			"colors",
 		]);
 		expect(result?.facets.map(({ id, label, control }) => ({ id, label, control }))).toEqual([
@@ -192,15 +214,22 @@ describe("saleor-search listing provider", () => {
 			{ id: "inStock", label: "In stock", control: "boolean" },
 			{ id: "price", label: "Price", control: "range" },
 			{ id: "dates.release-date", label: "Release Date", control: "range" },
-			{ id: "attributes.waterproof", label: "Waterproof", control: "boolean" },
-			{ id: "attributes.color", label: "Color", control: "swatch" },
+			{ id: "booleans.waterproof", label: "Waterproof", control: "boolean" },
+			{ id: "texts.color", label: "Color", control: "swatch" },
 			{ id: "colors", label: "Colors", control: "chip" },
 		]);
 		const facet = (id: string) => result?.facets.find((f) => f.id === id);
 		expect(facet("price")?.bounds).toEqual({ min: "9", max: "25" });
 		expect(facet("dates.release-date")?.bounds).toEqual({ min: "2022-01-01", max: "2023-06-01" });
-		expect(facet("attributes.waterproof")?.values.map((value) => value.value)).toEqual(["true", "false"]);
-		expect(facet("attributes.color")?.values[0]).toMatchObject({ value: "Navy", hex: expect.any(String) });
+		expect(facet("booleans.waterproof")?.values.map((value) => value.value)).toEqual(["true", "false"]);
+		expect(facet("texts.color")?.values).toMatchObject([
+			{ value: "Navy", hex: "#000080" },
+			{ value: "Plaid", image: "https://example.com/plaid.png" },
+		]);
+		expect(result?.items[0]?.colors).toEqual([
+			{ name: "Navy", slug: "Navy", hex: "#000080" },
+			{ name: "Plaid", slug: "Plaid", hex: "", image: "https://example.com/plaid.png" },
+		]);
 	});
 
 	it("offers the settings' sorts it can name, and sends the chosen sort_by", async () => {
@@ -218,7 +247,7 @@ describe("saleor-search listing provider", () => {
 			...query,
 			surface: { kind: "category", slug: "t-shirts" },
 			selections: {
-				"attributes.waterproof": ["true"],
+				"booleans.waterproof": ["true"],
 				inStock: ["true"],
 				"dates.release-date": ["2022-03-01..2022-03-31"],
 				nope: ["x"],
@@ -226,13 +255,29 @@ describe("saleor-search listing provider", () => {
 			range: { price: { min: 0, max: 50 } },
 		});
 		expect(productSearch()?.filter_by).toBe(
-			"categoryIds:=[`c-tshirts`] && attributes.waterproof:=[true] && inStock:=[true] && dates.release-date:>=1646092800 && dates.release-date:<=1648771199 && price:>=0 && price:<=50",
+			"categoryIds:=[`c-tshirts`] && booleans.waterproof:=[true] && inStock:=[true] && dates.release-date:>=1646092800 && dates.release-date:<=1648771199 && price:>=0 && price:<=50",
 		);
 		expect(result?.items[0]).toMatchObject({
 			href: "/en/default-channel/products/product-0",
 			price: 10,
 			references: [{ name: "CozyNest", href: "/en/default-channel/pages/cozynest" }],
 		});
+	});
+
+	it("takes range bounds from a search without the ranges, so a range can be widened", async () => {
+		calls.length = 0;
+		const result = await provider.load({ ...query, selections: { price: ["20..30"] } });
+		expect(productSearch()?.filter_by).toBe("price:>=20 && price:<=30");
+		expect(helperSearch()?.filter_by).toBeUndefined();
+		expect(helperSearch()?.facet_by).toBe("price,dates.release-date");
+		expect(result?.facets.find((facet) => facet.id === "price")?.bounds).toEqual({ min: "9", max: "25" });
+	});
+
+	it("colors a swatch value from any matching product, not only this page's", async () => {
+		const result = await provider.load({ ...query, page: { mode: "offset", number: 2 } });
+		expect(result?.items.some((item) => item.colors)).toBe(false);
+		expect(helperSearch()?.include_fields).toBe("swatches");
+		expect(result?.facets.find((facet) => facet.id === "texts.color")?.values[0]?.hex).toBe("#000080");
 	});
 
 	it("links every node of a category page's tree to its category page, the page itself current", async () => {

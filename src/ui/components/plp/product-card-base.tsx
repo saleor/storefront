@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DiscountPercentLabel, NewBadge, SaleBadge, BestsellerBadge } from "@/ui/components/ui/sale-label";
 import { cn } from "@/lib/utils";
 import { formatProductPrice } from "./format-product-price";
-import { formatPrice } from "./utils";
+import { formatPrice, swatchStyle } from "./utils";
 import { PLP_IMAGE_SIZES, PRODUCT_IMAGE_QUALITY } from "@/lib/images";
 import { SaleorImage } from "@/ui/atoms/saleor-image";
 import type { ProductCardData } from "./product-card-data";
@@ -79,7 +79,7 @@ export function ProductCardBase({
 								<span
 									key={color.slug || color.name}
 									className="h-4 w-4 rounded-full border border-border"
-									style={{ backgroundColor: color.hex }}
+									style={swatchStyle(color)}
 									title={color.name}
 								/>
 							))}

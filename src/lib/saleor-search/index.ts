@@ -62,9 +62,15 @@ export type ProductDoc = DocumentSchema & {
 	variantsCount?: number;
 	media?: Array<{ type?: string; url?: string }>;
 	references?: Record<string, ReferenceDoc[]>;
+	/** The product's color swatches: a dot from `hex`, or `image` for a pattern; either or both. */
+	swatches?: Swatch[];
+	/** Unix seconds. */
+	createdAt?: number;
 	/** The product's category and all its parents, for scoping a category page to its subtree. */
 	categoryIds?: string[];
 };
+
+export type Swatch = { name: string; hex?: string; image?: string };
 
 export type CategoryDoc = DocumentSchema & {
 	/** Saleor category id; product documents list it in `categoryIds`. */
