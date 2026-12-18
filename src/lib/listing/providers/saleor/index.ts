@@ -229,7 +229,7 @@ async function resolveCategories(slugs: string[]) {
 	const categoryMap = await resolveCategorySlugsToIds(slugs);
 	return slugs.flatMap((slug) => {
 		const category = categoryMap.get(slug);
-		return category ? [{ slug, id: category.id, name: category.name }] : [];
+		return category ? [{ slug, ...category }] : [];
 	});
 }
 

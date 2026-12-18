@@ -105,6 +105,7 @@ async function ProductsContent({
 			facetsPlacement={templates.plp.facets}
 			providerId={listingProviderFor("all").id}
 			sorts={payload.sorts}
+			facets={payload.facets}
 		/>
 	);
 }

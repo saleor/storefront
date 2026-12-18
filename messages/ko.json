@@ -79,7 +79,15 @@
 			"color": "색상",
 			"size": "사이즈",
 			"price": "가격",
-			"priceRange": "가격대"
+			"priceRange": "가격대",
+			"availability": "재고 상태",
+			"inStock": "재고 있음",
+			"outOfStock": "품절",
+			"yes": "예",
+			"no": "아니요",
+			"min": "최소",
+			"max": "최대",
+			"apply": "적용"
 		},
 		"sort": "정렬",
 		"sortOptions": {
@@ -87,19 +95,28 @@
 			"newest": "최신순",
 			"price_asc": "낮은 가격순",
 			"price_desc": "높은 가격순",
-			"bestselling": "판매순"
+			"bestselling": "판매순",
+			"relevance": "관련성",
+			"name": "이름: A~Z"
 		},
 		"resultCount": "{count, plural, other {상품 #개}}",
 		"clearAllFilters": "전체 필터 지우기 ({count})",
 		"clearAll": "전체 지우기",
-		"removeFilter": "{value} 필터 삭제"
+		"removeFilter": "{value} 필터 삭제",
+		"allCategories": "모든 카테고리",
+		"subcategories": "{name} 하위 카테고리"
 	},
 	"search": {
 		"title": "검색",
 		"description": "전체 상품 컬렉션을 검색해보세요.",
 		"bar": {
 			"placeholder": "상품 검색...",
-			"srOnlyLabel": "상품 검색"
+			"srOnlyLabel": "상품 검색",
+			"products": "상품",
+			"categories": "카테고리",
+			"pages": "페이지",
+			"collections": "컬렉션",
+			"suggestions": "검색 제안"
 		},
 		"resultsFor": "\"{query}\" 검색 결과",
 		"resultCount": "{count, plural, other {상품 #개 검색됨}}",

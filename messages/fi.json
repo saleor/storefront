@@ -87,7 +87,15 @@
 			"color": "Väri",
 			"size": "Koko",
 			"price": "Hinta",
-			"priceRange": "Hintaväli"
+			"priceRange": "Hintaväli",
+			"availability": "Saatavuus",
+			"inStock": "Varastossa",
+			"outOfStock": "Loppu varastosta",
+			"yes": "Kyllä",
+			"no": "Ei",
+			"min": "Min",
+			"max": "Max",
+			"apply": "Käytä"
 		},
 		"sort": "Järjestä",
 		"sortOptions": {
@@ -95,12 +103,16 @@
 			"newest": "Uusimmat",
 			"price_asc": "Hinta: halvin ensin",
 			"price_desc": "Hinta: kallein ensin",
-			"bestselling": "Myydyimmät"
+			"bestselling": "Myydyimmät",
+			"relevance": "Osuvuus",
+			"name": "Nimi: A–Ö"
 		},
 		"resultCount": "{count, plural, one {# tuote} other {# tuotetta}}",
 		"clearAllFilters": "Tyhjennä suodattimet ({count})",
 		"clearAll": "Tyhjennä kaikki",
 		"removeFilter": "Poista suodatin {value}",
+		"subcategories": "{name}: alakategoriat",
+		"allCategories": "Kaikki kategoriat",
 		"noMatchingFilters": "Mikään tuote ei vastaa suodattimia."
 	},
 	"search": {
@@ -108,7 +120,12 @@
 		"description": "Etsi koko tuotevalikoimastamme.",
 		"bar": {
 			"placeholder": "Etsi tuotteita...",
-			"srOnlyLabel": "Etsi tuotteita"
+			"srOnlyLabel": "Etsi tuotteita",
+			"products": "Tuotteet",
+			"categories": "Kategoriat",
+			"pages": "Sivut",
+			"collections": "Kokoelmat",
+			"suggestions": "Hakuehdotukset"
 		},
 		"resultsFor": "Tulokset haulle \"{query}\"",
 		"resultCount": "{count, plural, one {# tuote löytyi} other {# tuotetta löytyi}}",

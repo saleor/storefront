@@ -87,7 +87,15 @@
 			"color": "カラー",
 			"size": "サイズ",
 			"price": "価格",
-			"priceRange": "価格帯"
+			"priceRange": "価格帯",
+			"availability": "在庫状況",
+			"inStock": "在庫あり",
+			"outOfStock": "在庫切れ",
+			"yes": "はい",
+			"no": "いいえ",
+			"min": "最小",
+			"max": "最大",
+			"apply": "適用"
 		},
 		"sort": "並び替え",
 		"sortOptions": {
@@ -95,12 +103,16 @@
 			"newest": "新着順",
 			"price_asc": "価格：安い順",
 			"price_desc": "価格：高い順",
-			"bestselling": "売れ筋"
+			"bestselling": "売れ筋",
+			"relevance": "関連度",
+			"name": "名前順（A〜Z）"
 		},
 		"resultCount": "{count, plural, other {# 件の商品}}",
 		"clearAllFilters": "すべてのフィルターをクリア（{count}）",
 		"clearAll": "すべてクリア",
 		"removeFilter": "{value}フィルターを削除",
+		"subcategories": "{name}のサブカテゴリ",
+		"allCategories": "すべてのカテゴリ",
 		"noMatchingFilters": "条件に一致する商品がありません。"
 	},
 	"search": {
@@ -108,7 +120,12 @@
 		"description": "全商品コレクションを検索します。",
 		"bar": {
 			"placeholder": "商品を検索…",
-			"srOnlyLabel": "商品を検索"
+			"srOnlyLabel": "商品を検索",
+			"products": "商品",
+			"categories": "カテゴリー",
+			"pages": "ページ",
+			"collections": "コレクション",
+			"suggestions": "検索候補"
 		},
 		"resultsFor": "「{query}」の検索結果",
 		"resultCount": "{count, plural, other {# 件の商品が見つかりました}}",

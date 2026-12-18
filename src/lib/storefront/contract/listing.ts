@@ -69,11 +69,17 @@ export interface ProductCardView {
 	badge?: "Sale" | "New" | null;
 	isBestseller?: boolean;
 	/** Color dots + facet options; `slug` is the URL / Saleor value slug. */
-	colors?: { name: string; slug: string; hex: string }[];
+	colors?: {
+		name: string;
+		slug: string;
+		hex: string;
+		/** Pattern swatch, drawn instead of `hex`. */ image?: string;
+	}[];
 	/** Size facet options; `slug` is the URL / Saleor value slug. */
 	sizes?: { name: string; slug: string }[];
 	/** Category for filtering */
-	category?: { id: string; name: string; slug: string } | null;
+	/** `path`: ancestor names, root first ("Apparel" for T-shirts). */
+	category?: { id: string; name: string; slug: string; path?: string[] } | null;
 	/** ISO date string for "newest" sorting */
 	createdAt?: string | null;
 	/** Whether this product has variants requiring selection (no quick add) */
@@ -87,9 +93,12 @@ export interface ProductCardView {
 	 * open a variant sheet; shoppers go to the PDP.
 	 */
 	isOverVariantCap?: boolean;
+	/** Objects the product's reference attributes link to (a brand page, a related product). */
+	references?: { name: string; href: string }[];
 }
 
-export type FacetControl = "swatch" | "chip" | "range" | "tree";
+/** `boolean`: one value at a time (a yes/no toggle). `range`: a min and max, see `FacetView.bounds`. */
+export type FacetControl = "swatch" | "chip" | "range" | "tree" | "boolean";
 
 export type FacetValueView = {
 	value: string;
@@ -98,13 +107,34 @@ export type FacetValueView = {
 	count?: number;
 	selected: boolean;
 	hex?: string;
+	/** Swatch image (a pattern), drawn instead of `hex`. */
+	image?: string;
+	/**
+	 * `tree` only. Selection field of this value when it is not the facet `id`
+	 * (one field per tree level, e.g. `categories.lvl1`).
+	 */
+	field?: string;
+	/** `tree` only. `value` of the parent node; absent on a root. */
+	parent?: string;
 };
 
 export type FacetView = {
 	id: string;
 	labelKey: string;
+	/** Title from the data (a translated attribute name). Wins over `labelKey`. */
+	label?: string;
 	control: FacetControl;
 	values: FacetValueView[];
+	/**
+	 * `range` only. Lowest and highest value in the results; dates as `YYYY-MM-DD`.
+	 * The selection is one value, `<min>..<max>`, either side optional.
+	 */
+	bounds?: { min: string; max: string };
+	/**
+	 * Fixed by the page to `value` (a category or collection page). Not offered as a filter:
+	 * it shows as a chip, and removing that chip leaves for `href` (all products).
+	 */
+	pinned?: { value: string; href: string };
 };
 
 export type CursorPageInfo = {
@@ -129,5 +159,5 @@ export type ListingResult = {
 	page: CursorPageInfo | OffsetPageInfo;
 	total: { value: number; exact: boolean };
 	/** Category labels for selections that are not on this page of cards. */
-	resolvedCategories?: Array<{ slug: string; id: string; name: string }>;
+	resolvedCategories?: Array<{ slug: string; id: string; name: string; path?: string[] }>;
 };

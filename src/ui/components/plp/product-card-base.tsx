@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { DiscountPercentLabel, NewBadge, SaleBadge, BestsellerBadge } from "@/ui/components/ui/sale-label";
 import { cn } from "@/lib/utils";
 import { formatProductPrice } from "./format-product-price";
-import { formatPrice } from "./utils";
+import { formatPrice, swatchStyle } from "./utils";
 import { PLP_IMAGE_SIZES, PRODUCT_IMAGE_QUALITY } from "@/lib/images";
 import { SaleorImage } from "@/ui/atoms/saleor-image";
 import type { ProductCardData } from "./product-card-data";
@@ -78,7 +79,7 @@ export function ProductCardBase({
 								<span
 									key={color.slug || color.name}
 									className="h-4 w-4 rounded-full border border-border"
-									style={{ backgroundColor: color.hex }}
+									style={swatchStyle(color)}
 									title={color.name}
 								/>
 							))}
@@ -117,6 +118,20 @@ export function ProductCardBase({
 					</div>
 				</div>
 			</ProductCardLink>
+
+			{/* Outside the card link: a link inside a link is invalid HTML */}
+			{product.references && product.references.length > 0 && (
+				<p className="mt-1 truncate text-xs text-muted-foreground">
+					{product.references.slice(0, 3).map((reference, index) => (
+						<span key={`${reference.href}-${index}`}>
+							{index > 0 && " · "}
+							<Link href={reference.href} className="hover:text-foreground hover:underline">
+								{reference.name}
+							</Link>
+						</span>
+					))}
+				</p>
+			)}
 		</article>
 	);
 }

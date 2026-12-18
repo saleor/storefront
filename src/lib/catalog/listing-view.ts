@@ -10,6 +10,8 @@ export type ListingViewParams = {
 	query?: string;
 	/** 1-based offset page. Cursor providers ignore it. */
 	page?: string;
+	/** Provider facet values by field, from repeated `f.<field>` params. Values are raw, never comma-split. */
+	filters?: Record<string, string[]>;
 };
 
 /**
@@ -24,6 +26,7 @@ export function isCacheableListingView(params: ListingViewParams): boolean {
 		!params.price &&
 		!params.colors &&
 		!params.sizes &&
-		!params.categories
+		!params.categories &&
+		!params.filters
 	);
 }

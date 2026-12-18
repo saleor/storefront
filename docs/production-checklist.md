@@ -24,6 +24,8 @@ Set at least:
 
 Multi-channel storefronts: also set `STOREFRONT_CHANNELS` (see README).
 
+Search results, category pages and the header search box use Saleor Search. Set `NEXT_PUBLIC_SALEOR_SEARCH_API_KEY` to the store's search-only key (the browser sends it, so never an admin key) and `SALEOR_SEARCH_SETTINGS_URL` to the search app's settings endpoint, both at build time. Filters, sort options and indexes come from the store's search settings in the Dashboard and reach the storefront within 5 minutes.
+
 ## 3. Payments
 
 Configure payment apps in the **Saleor Dashboard** (Stripe, Dummy Payment for tests).

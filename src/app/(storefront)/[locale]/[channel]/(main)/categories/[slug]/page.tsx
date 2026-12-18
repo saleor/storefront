@@ -152,6 +152,7 @@ async function CategoryProducts({ params: paramsPromise }: { params: PageProps["
 			facetsPlacement={templates.plp.facets}
 			providerId={listingProviderFor("category").id}
 			sorts={payload.sorts}
+			facets={payload.facets}
 		/>
 	);
 }

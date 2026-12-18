@@ -117,6 +117,7 @@ export function toProductCardData(
 					id: product.category.id,
 					name: categoryName ?? product.category.name,
 					slug: product.category.slug,
+					path: product.category.ancestors?.edges.map(({ node }) => pickTranslatedName(node)) ?? [],
 				}
 			: null,
 		createdAt: product.created,

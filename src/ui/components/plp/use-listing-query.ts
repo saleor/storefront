@@ -11,6 +11,7 @@ import {
 	type ListingSurface,
 } from "@/lib/catalog/listing-query";
 import type { ListingViewParams } from "@/lib/catalog/listing-view";
+import type { FacetView } from "@/lib/storefront/contract/listing";
 import { emitCommerceEvent } from "@/lib/analytics/emit.client";
 import type { ProductCardData } from "./product-card-data";
 
@@ -23,6 +24,7 @@ export type UseListingQueryArgs = {
 	initialPageInfo: ListingPageInfo;
 	initialTotalCount: number;
 	initialResolvedCategories?: ListingPayload["resolvedCategories"];
+	initialFacets?: FacetView[];
 	/**
 	 * Listing-param key the server already rendered.
 	 * `""` for category / collection / all-products (the unfiltered first page).
@@ -37,6 +39,7 @@ export type UseListingQueryResult = {
 	pageInfo: ListingPageInfo;
 	totalCount: number;
 	resolvedCategories: ListingPayload["resolvedCategories"];
+	facets: FacetView[];
 	/** True while a non-canonical URL is fetching — hide the canonical grid. */
 	pending: boolean;
 	error: boolean;
@@ -61,6 +64,7 @@ export function useListingQuery({
 	initialPageInfo,
 	initialTotalCount,
 	initialResolvedCategories = [],
+	initialFacets = [],
 	initialViewKey = "",
 	providerId = "saleor",
 }: UseListingQueryArgs): UseListingQueryResult {
@@ -116,13 +120,14 @@ export function useListingQuery({
 			pageInfo: initialPageInfo,
 			totalCount: initialTotalCount,
 			resolvedCategories: initialResolvedCategories,
+			facets: initialFacets,
 			pending: false,
 			error: false,
 		};
 	}
 
 	if (cache?.key === viewKey) {
-		return { ...cache.payload, pending: false, error: false };
+		return { ...cache.payload, facets: cache.payload.facets ?? [], pending: false, error: false };
 	}
 
 	return {
@@ -130,6 +135,7 @@ export function useListingQuery({
 		pageInfo: EMPTY_PAGE_INFO,
 		totalCount: 0,
 		resolvedCategories: initialResolvedCategories,
+		facets: cache?.payload.facets ?? initialFacets,
 		pending: errorKey !== viewKey,
 		error: errorKey === viewKey,
 	};
@@ -140,6 +146,7 @@ function facetForView(view: ListingViewParams): string {
 	if (view.sizes) return "sizes";
 	if (view.price) return "price";
 	if (view.categories) return "categories";
+	if (view.filters) return Object.keys(view.filters)[0] ?? "mixed";
 	if (view.sort) return "sort";
 	if (view.cursor || view.page) return "page";
 	if (view.query) return "query";

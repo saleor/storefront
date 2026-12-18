@@ -1,5 +1,6 @@
 import { fixtureListingProvider } from "@/lib/listing/providers/fixture";
 import { saleorListingProvider } from "@/lib/listing/providers/saleor";
+import { saleorSearchListingProvider } from "@/lib/listing/providers/saleor-search";
 import type { ListingProvider } from "@/lib/listing/provider";
 import type { ListingSurfaceKind } from "@/lib/storefront/contract/listing";
 
@@ -13,11 +14,12 @@ import type { ListingSurfaceKind } from "@/lib/storefront/contract/listing";
 export const LISTING_PROVIDER_REGISTRY = {
 	saleor: saleorListingProvider,
 	fixture: fixtureListingProvider,
+	"saleor-search": saleorSearchListingProvider,
 } as const satisfies Record<string, ListingProvider>;
 
 export const LISTING_PROVIDERS = {
-	all: "saleor",
-	category: "saleor",
-	collection: "saleor",
-	search: "saleor",
+	all: "saleor-search",
+	category: "saleor-search",
+	collection: "saleor-search",
+	search: "saleor-search",
 } as const satisfies Record<ListingSurfaceKind, keyof typeof LISTING_PROVIDER_REGISTRY>;
