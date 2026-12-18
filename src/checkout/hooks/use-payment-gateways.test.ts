@@ -1,28 +1,49 @@
-import { describe, expect, it } from "vitest";
-import { nextPaymentGatewaysState, type PaymentGatewaysState } from "./use-payment-gateways";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setCheckoutTransport, type CheckoutTransport } from "@/checkout/lib/checkout-transport";
+import { DUMMY_GATEWAY_IDS } from "@/checkout/lib/payment/providers/dummy";
+import { STRIPE_GATEWAY_ID } from "@/checkout/lib/payment/providers/stripe";
+import { discoverPaymentGateways } from "./use-payment-gateways";
 
-const ready: PaymentGatewaysState = { status: "ready", gateways: [{ id: "saleor.app.payment.stripe" }] };
-const error: PaymentGatewaysState = { status: "error", message: "boom" };
-const loading: PaymentGatewaysState = { status: "loading" };
+const initializePaymentGateways = vi.fn<CheckoutTransport["initializePaymentGateways"]>();
 
-describe("nextPaymentGatewaysState", () => {
-	it("moves loading to ready or error on the initial load", () => {
-		expect(nextPaymentGatewaysState(loading, ready, false)).toBe(ready);
-		expect(nextPaymentGatewaysState(loading, error, false)).toBe(error);
+describe("discoverPaymentGateways", () => {
+	beforeEach(() => {
+		initializePaymentGateways.mockReset();
+		setCheckoutTransport({ initializePaymentGateways } as unknown as CheckoutTransport);
 	});
 
-	it("keeps a ready state when a background refresh loads or fails", () => {
-		expect(nextPaymentGatewaysState(ready, loading, true)).toBe(ready);
-		expect(nextPaymentGatewaysState(ready, error, true)).toBe(ready);
+	it("asks only the integrated payment apps", async () => {
+		initializePaymentGateways.mockResolvedValue({
+			ok: true,
+			data: { gatewayConfigs: [{ id: STRIPE_GATEWAY_ID, data: null, errors: [] }], errors: [] },
+		} as never);
+
+		await expect(discoverPaymentGateways("checkout-1", "failed")).resolves.toEqual({
+			status: "ready",
+			gateways: [{ id: STRIPE_GATEWAY_ID, data: null, errors: [] }],
+		});
+		expect(initializePaymentGateways).toHaveBeenCalledWith({
+			checkoutId: "checkout-1",
+			paymentGateways: [STRIPE_GATEWAY_ID, ...DUMMY_GATEWAY_IDS].map((id) => ({ id })),
+		});
 	});
 
-	it("replaces a ready state with fresher gateways from a background refresh", () => {
-		const refreshed: PaymentGatewaysState = { status: "ready", gateways: [] };
-		expect(nextPaymentGatewaysState(ready, refreshed, true)).toBe(refreshed);
+	it("maps a failed result to its error", async () => {
+		initializePaymentGateways.mockResolvedValue({ ok: false, error: "Saleor said no" });
+
+		await expect(discoverPaymentGateways("checkout-1", "failed")).resolves.toEqual({
+			status: "error",
+			message: "Saleor said no",
+		});
 	});
 
-	it("lets a background refresh recover from an error", () => {
-		expect(nextPaymentGatewaysState(error, loading, true)).toBe(loading);
-		expect(nextPaymentGatewaysState(error, ready, true)).toBe(ready);
+	it("ends in error, not loading, when the call rejects", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		initializePaymentGateways.mockRejectedValue(new Error("server action failed"));
+
+		await expect(discoverPaymentGateways("checkout-1", "failed")).resolves.toEqual({
+			status: "error",
+			message: "failed",
+		});
 	});
 });

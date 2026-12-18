@@ -622,9 +622,6 @@
 		"gateways": {
 			"noneTitle": "No payment gateway configured",
 			"noneBody": "To accept payments, install a payment app (like Saleor Dummy Payment for testing, or Stripe/Adyen for production) from the Saleor Dashboard.",
-			"unsupportedTitle": "Unsupported payment gateway",
-			"unsupportedList": "This checkout does not support the available payment gateway(s): {gateways}.",
-			"unsupportedEmpty": "No supported payment gateway is available for this checkout.",
 			"dummyMissingTitle": "Dummy Payment not available on this checkout",
 			"dummyMissingBody": "Dummy Payment App is installed, but it is not available for this checkout. In Saleor Dashboard, check the app is active, webhooks are delivering successfully, and the checkout currency is supported (USD for the hosted app).",
 			"noGatewayConfigured": "No payment gateway configured. Please contact support or configure a payment app in Saleor.",

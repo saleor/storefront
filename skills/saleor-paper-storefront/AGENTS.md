@@ -2502,13 +2502,12 @@ How to integrate Saleor payment apps in the Paper checkout. Covers the registry 
 
 ## Architecture
 
-The payment step discovers payment apps with one `paymentGatewayInitialize(id: checkoutId)` call **without** a `paymentGateways` list: Saleor calls `PAYMENT_GATEWAY_INITIALIZE_SESSION` on every subscribed app and returns `gatewayConfigs { id data errors }` (id = app identifier, no display name). Each entry is a `PaymentGatewayLike` and carries that app's config (e.g. Stripe's publishable key), so providers read config from `provider.gateway` instead of initializing again. The storefront picks **one** integrated app via `INTEGRATED_GATEWAYS` (priority order), renders its UI, and drives Saleor's transaction mutations.
+The payment step discovers payment apps with one `paymentGatewayInitialize(id: checkoutId, paymentGateways: INTEGRATED_GATEWAY_IDS)` call. The list is required: without it Saleor calls `PAYMENT_GATEWAY_INITIALIZE_SESSION` on every subscribed app in sequence, so one slow unrelated app delays the step. Saleor returns only the listed apps, so the storefront never sees an app it cannot handle. It returns `gatewayConfigs { id data errors }` (id = app identifier, no display name). Each entry is a `PaymentGatewayLike` and carries that app's config (e.g. Stripe's publishable key), so providers read config from `provider.gateway` instead of initializing again. The storefront picks **one** integrated app via `INTEGRATED_GATEWAYS` (priority order), renders its UI, and drives Saleor's transaction mutations.
 
 Do not use `checkout.availablePaymentGateways`: it is the legacy Payments API (deprecated in Saleor 3.23) and also lists legacy plugins and the built-in gift-card gateway.
 
 ```
-usePaymentGateways()              ← paymentGatewayInitialize, no list (loading / ready / error)
-        │                           refreshes in background on billing-country change
+usePaymentGateways()              ← paymentGatewayInitialize, integrated ids only (loading / ready / error)
         ▼
 resolvePaymentProvider()          ← INTEGRATED_GATEWAYS registry (priority)
         │
@@ -2531,7 +2530,7 @@ finalizeCheckoutOrder() / navigateToOrderConfirmation()
 | File                                                        | Purpose                                                                 |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `src/checkout/hooks/use-payment-gateways.ts`                | **Discovery** — `paymentGatewayInitialize` once per payment step        |
-| `src/checkout/lib/payment/integrated-gateways.ts`           | **Registry** — priority, env flags, supported-gateway detection         |
+| `src/checkout/lib/payment/integrated-gateways.ts`           | **Registry** — priority, env flags, `INTEGRATED_GATEWAY_IDS`            |
 | `src/checkout/lib/payment/resolve-provider.ts`              | Picks provider + `submitMode`                                           |
 | `src/checkout/lib/payment/execute-payment.ts`               | Server-submit flow only (`submitMode: "server"`)                        |
 | `src/checkout/lib/payment/providers/*.ts`                   | Per-app helpers (gateway ID, config parsing, errors)                    |
@@ -2676,10 +2675,10 @@ Add to `INTEGRATED_GATEWAYS` in `integrated-gateways.ts` **at the desired priori
 ```typescript
 {
   type: "adyen",
+  ids: [ADYEN_GATEWAY_ID], // also asked by discovery via INTEGRATED_GATEWAY_IDS
   submitMode: "client", // or "server" for simple apps
   findGateway: (gateways) => findAdyenGateway(gateways),
   isEnabled: isAdyenPaymentEnabled,
-  matchesGateway: (gateway) => isAdyenGateway(gateway.id),
 },
 ```
 
@@ -2722,12 +2721,12 @@ Prevents bypassing disabled gateways via direct server action calls.
 
 ### 7. Tests
 
-| File                                                 | What to test                                                   |
-| ---------------------------------------------------- | -------------------------------------------------------------- |
-| `providers/adyen.test.ts`                            | ID matching, env flag, config/error parsing                    |
-| `resolve-provider.test.ts`                           | Priority vs other gateways, `submitMode` on resolved provider  |
-| `integrated-gateways` via `payment-gateways.test.ts` | `hasUnsupportedPaymentGateway` when Adyen present but disabled |
-| `execute-payment.test.ts`                            | Server-submit path only (if applicable)                        |
+| File                           | What to test                                                  |
+| ------------------------------ | ------------------------------------------------------------- |
+| `providers/adyen.test.ts`      | ID matching, env flag, config/error parsing                   |
+| `resolve-provider.test.ts`     | Priority vs other gateways, `submitMode` on resolved provider |
+| `use-payment-gateways.test.ts` | Discovery requests the Adyen id                               |
+| `execute-payment.test.ts`      | Server-submit path only (if applicable)                       |
 
 Run: `pnpm exec vitest run src/checkout/lib/payment`
 
@@ -2763,7 +2762,7 @@ Publishable keys and PSP config come from the app's `paymentGatewayInitialize` e
 - `updateCheckoutBilling`, `checkout-pay-amount`, `finalizeCheckoutOrder`
 - Cart / checkout cookie logic (`src/lib/checkout.ts`)
 
-Only touch `payment-step.tsx` for **provider-specific** extras (e.g. Stripe's `AuthorizedPaymentRecovery`).
+Only touch `payment-step.tsx` for **provider-specific** extras. `AuthorizedPaymentRecovery` is not one: it renders for every non-free order, even while discovery loads or after it fails, because a FULL-authorized checkout must stay completable.
 
 ---
 
@@ -2778,7 +2777,7 @@ Only touch `payment-step.tsx` for **provider-specific** extras (e.g. Stripe's `A
 
 ## Anti-patterns
 
-❌ **Don't add a mock card form fallback** for unsupported gateways — `PaymentGatewayAlerts` explains the problem  
+❌ **Don't add a mock card form fallback** when no integrated app is available — `PaymentGatewayAlerts` explains the problem  
 ❌ **Don't route client-submit PSPs through `useCheckoutPayment().submit`** — they need their own Pay button and SDK lifecycle  
 ❌ **Don't hardcode `provider.type === "stripe"` in payment-step** — use `usesClientPaymentSubmit()`  
 ❌ **Don't skip server guards** for env-gated test gateways (Dummy pattern)  
@@ -2878,12 +2877,12 @@ import {
 } from "@/checkout/components/payment";
 ```
 
-| Component               | Props                                                                                                 | Use Case                                       |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `PaymentMethodArea`     | `provider`, `checkout`, `billing`, error/notice callbacks                                             | Payment step wrapper                           |
-| `IntegratedPaymentUi`   | Same — maps `provider.type` to Stripe, Dummy, or future gateway components                            | Add new gateway UI in one switch               |
-| `PaymentGatewayAlerts`  | `gateways`                                                                                            | Warn when no / unsupported gateway on checkout |
-| `BillingAddressSection` | `billingAddress?`, `shippingAddress?`, `userAddresses?`, `isShippingRequired?`, `errors?`, `onChange` | Billing with same-as-shipping                  |
+| Component               | Props                                                                                                 | Use Case                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `PaymentMethodArea`     | `provider`, `checkout`, `billing`, error/notice callbacks                                             | Payment step wrapper                        |
+| `IntegratedPaymentUi`   | Same — maps `provider.type` to Stripe, Dummy, or future gateway components                            | Add new gateway UI in one switch            |
+| `PaymentGatewayAlerts`  | `gateways`                                                                                            | Warn when no integrated gateway on checkout |
+| `BillingAddressSection` | `billingAddress?`, `shippingAddress?`, `userAddresses?`, `isShippingRequired?`, `errors?`, `onChange` | Billing with same-as-shipping               |
 
 ## Usage Pattern
 

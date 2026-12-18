@@ -44,17 +44,6 @@ describe("resolvePaymentProvider", () => {
 		).toEqual({ type: "none" });
 	});
 
-	it("ignores dummy and surfaces real gateways in production", () => {
-		vi.stubEnv("NODE_ENV", "production");
-		const stripe = { id: "saleor.app.payment.stripe", name: "Stripe" };
-		expect(
-			resolvePaymentProvider([{ id: "saleor.io.dummy-payment-app", name: "Dummy Payment App" }, stripe]),
-		).toEqual({
-			type: "unsupported",
-			gateways: [stripe],
-		});
-	});
-
 	it("prefers stripe over dummy when stripe is enabled", () => {
 		vi.stubEnv("NODE_ENV", "production");
 		vi.stubEnv("NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS", "true");
@@ -82,14 +71,6 @@ describe("resolvePaymentProvider", () => {
 
 	it("returns none for an empty gateway list", () => {
 		expect(resolvePaymentProvider([])).toEqual({ type: "none" });
-	});
-
-	it("returns unsupported when only production gateways are available", () => {
-		const gateways = [{ id: "saleor.app.payment.stripe", name: "Stripe" }];
-		expect(resolvePaymentProvider(gateways)).toEqual({
-			type: "unsupported",
-			gateways,
-		});
 	});
 });
 
@@ -131,6 +112,5 @@ describe("canSubmitPayment", () => {
 		).toBe(false);
 		expect(canSubmitPayment({ type: "none" })).toBe(false);
 		expect(canSubmitPayment({ type: "dummy_missing" })).toBe(false);
-		expect(canSubmitPayment({ type: "unsupported", gateways: [] })).toBe(false);
 	});
 });

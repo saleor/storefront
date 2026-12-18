@@ -33,7 +33,6 @@ type IntegratedPaymentProvider =
 export type ResolvedPaymentProvider =
 	| IntegratedPaymentProvider
 	| { type: "none" }
-	| { type: "unsupported"; gateways: ReadonlyArray<PaymentGatewayLike> }
 	| { type: "dummy_missing" };
 
 export type TransactionInitializePayload =

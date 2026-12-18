@@ -623,9 +623,6 @@
 		"gateways": {
 			"noneTitle": "Aucune passerelle de paiement configurée",
 			"noneBody": "Pour accepter les paiements, installez une application de paiement (comme Saleor Dummy Payment pour les tests, ou Stripe/Adyen en production) depuis le Saleor Dashboard.",
-			"unsupportedTitle": "Passerelle de paiement non prise en charge",
-			"unsupportedList": "Ce paiement ne prend pas en charge la ou les passerelles disponibles : {gateways}.",
-			"unsupportedEmpty": "Aucune passerelle de paiement prise en charge n'est disponible pour ce paiement.",
 			"dummyMissingTitle": "Dummy Payment non disponible pour ce paiement",
 			"dummyMissingBody": "L'application Dummy Payment est installée, mais n'est pas disponible pour ce paiement. Dans le Saleor Dashboard, vérifiez que l'application est active, que les webhooks sont livrés avec succès et que la devise du paiement est prise en charge (USD pour l'application hébergée).",
 			"noGatewayConfigured": "Aucune passerelle de paiement configurée. Veuillez contacter le support ou configurer une application de paiement dans Saleor.",

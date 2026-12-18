@@ -1,4 +1,4 @@
-import { type CheckoutGatewayMessages, getUnsupportedGatewayMessage } from "@/checkout/lib/payment-gateways";
+import { type CheckoutGatewayMessages } from "@/checkout/lib/payment-gateways";
 import { completeCheckoutOrder } from "./complete-order";
 import { executeDummyPayment } from "./providers/dummy-pay";
 import { type PaymentContext, type PaymentResult, type ResolvedPaymentProvider } from "./types";
@@ -29,12 +29,6 @@ export async function executePayment(
 			return {
 				ok: false,
 				error: messages.noGatewayConfigured,
-				errorKey: "payment",
-			};
-		case "unsupported":
-			return {
-				ok: false,
-				error: getUnsupportedGatewayMessage(provider.gateways, messages),
 				errorKey: "payment",
 			};
 		case "dummy_missing":

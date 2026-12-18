@@ -82,7 +82,7 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 	}));
 
 	const { error: returnError, clearError: clearReturnError } = useCheckoutPaymentReturnError();
-	const gatewaysState = usePaymentGateways(checkout);
+	const gatewaysState = usePaymentGateways(checkout.id);
 
 	const {
 		submit,
@@ -241,12 +241,10 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 				<PaymentGatewayAlerts provider={provider} />
 			) : null}
 
+			{isFreeOrder ? null : <AuthorizedPaymentRecovery checkout={checkout} onError={handlePaymentError} />}
+
 			{awaitingGateways ? null : (
 				<>
-					{usesClientSubmit && !isFreeOrder ? (
-						<AuthorizedPaymentRecovery checkout={checkout} onError={handlePaymentError} />
-					) : null}
-
 					{usesClientSubmit ? (
 						<BillingAddressSection
 							billingAddress={checkout.billingAddress}

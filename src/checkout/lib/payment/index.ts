@@ -3,8 +3,7 @@ export { completeCheckoutOrder } from "./complete-order";
 export { resolvePaymentProvider, canSubmitPayment, usesClientPaymentSubmit } from "./resolve-provider";
 export {
 	INTEGRATED_GATEWAYS,
-	hasUnsupportedPaymentGateway,
-	isIntegratedGateway,
+	INTEGRATED_GATEWAY_IDS,
 	type IntegratedGatewayType,
 } from "./integrated-gateways";
 export { isIntegratedPaymentProvider } from "./types";

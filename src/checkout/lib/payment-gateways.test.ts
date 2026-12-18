@@ -1,27 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	findDummyGateway,
-	formatGatewayList,
 	getDummyPaymentGuardError,
 	getTransactionInitializeError,
-	getUnsupportedGatewayMessage,
-	hasUnsupportedPaymentGateway,
 	isDummyGateway,
 	isDummyPaymentAllowed,
 } from "./payment-gateways";
 import { buildCheckoutGatewayMessages } from "./payment/gateway-messages";
-import { STRIPE_GATEWAY_ID } from "./payment/providers/stripe";
 
-const gatewayMessages = buildCheckoutGatewayMessages((key, values) => {
+const gatewayMessages = buildCheckoutGatewayMessages((key) => {
 	const templates: Record<string, string> = {
-		unsupportedList: `This checkout does not support the available payment gateway(s): ${
-			values?.gateways ?? ""
-		}.`,
-		unsupportedEmpty: "No supported payment gateway is available for this checkout.",
 		dummyMissingBody: "Dummy missing",
 		noneTitle: "None",
 		noneBody: "None body",
-		unsupportedTitle: "Unsupported",
 		dummyMissingTitle: "Dummy missing title",
 		noGatewayConfigured: "No payment gateway configured.",
 		stripeUseCardForm: "Use card form",
@@ -101,56 +92,6 @@ describe("findDummyGateway", () => {
 			{ id: "saleor.io.dummy-payment-app", name: "Dummy Payment App" },
 		]);
 		expect(gateway?.id).toBe("saleor.io.dummy-payment-app");
-	});
-});
-
-describe("hasUnsupportedPaymentGateway", () => {
-	afterEach(() => {
-		vi.unstubAllEnvs();
-	});
-
-	it("returns false when only dummy is available in development", () => {
-		vi.stubEnv("NODE_ENV", "development");
-		expect(hasUnsupportedPaymentGateway([{ id: "saleor.io.dummy-payment-app" }])).toBe(false);
-	});
-
-	it("returns true when stripe is available but not enabled", () => {
-		vi.stubEnv("NODE_ENV", "production");
-		expect(
-			hasUnsupportedPaymentGateway([
-				{ id: "saleor.io.dummy-payment-app", name: "Dummy Payment App" },
-				{ id: STRIPE_GATEWAY_ID, name: "Stripe" },
-			]),
-		).toBe(true);
-	});
-
-	it("returns false when stripe is enabled and is the only gateway", () => {
-		vi.stubEnv("NODE_ENV", "production");
-		vi.stubEnv("NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS", "true");
-		expect(hasUnsupportedPaymentGateway([{ id: STRIPE_GATEWAY_ID }])).toBe(false);
-	});
-});
-
-describe("formatGatewayList", () => {
-	it("formats gateway names and ids", () => {
-		expect(formatGatewayList([{ id: "saleor.io.dummy-payment-app", name: "Dummy Payment App" }])).toBe(
-			"Dummy Payment App (saleor.io.dummy-payment-app)",
-		);
-	});
-
-	it("prints only the id when the gateway has no name", () => {
-		expect(formatGatewayList([{ id: "app.adyen" }, { id: "app.other" }])).toBe("app.adyen, app.other");
-	});
-});
-
-describe("getUnsupportedGatewayMessage", () => {
-	it("includes available gateways", () => {
-		const message = getUnsupportedGatewayMessage(
-			[{ id: "saleor.app.payment.stripe", name: "Stripe" }],
-			gatewayMessages,
-		);
-		expect(message).toContain("Stripe (saleor.app.payment.stripe)");
-		expect(message).toMatch(/does not support/i);
 	});
 });
 

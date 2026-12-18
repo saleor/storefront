@@ -3,7 +3,7 @@ import {
 	isDummyGateway,
 	isDummyPaymentAllowed,
 } from "@/checkout/lib/payment/providers/dummy";
-import { findEnabledIntegratedGateway, hasUnsupportedPaymentGateway } from "./integrated-gateways";
+import { findEnabledIntegratedGateway } from "./integrated-gateways";
 import { type PaymentGatewayLike, type ResolvedPaymentProvider } from "./types";
 
 /** Picks the payment integration from the payment apps `paymentGatewayInitialize` returned. */
@@ -26,13 +26,7 @@ export function resolvePaymentProvider(
 	const effectiveList =
 		dummyGateway && !isDummyPaymentAllowed() ? list.filter((gateway) => !isDummyGateway(gateway)) : list;
 
-	if (effectiveList.length === 0) {
-		return { type: "none" };
-	}
-	if (hasUnsupportedPaymentGateway(effectiveList)) {
-		return { type: "unsupported", gateways: effectiveList };
-	}
-	return { type: "dummy_missing" };
+	return effectiveList.length === 0 ? { type: "none" } : { type: "dummy_missing" };
 }
 
 /** Client-driven gateways render their own Pay button (e.g. Stripe Elements). */

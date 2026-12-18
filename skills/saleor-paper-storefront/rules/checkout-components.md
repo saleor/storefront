@@ -94,12 +94,12 @@ import {
 } from "@/checkout/components/payment";
 ```
 
-| Component               | Props                                                                                                 | Use Case                                       |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `PaymentMethodArea`     | `provider`, `checkout`, `billing`, error/notice callbacks                                             | Payment step wrapper                           |
-| `IntegratedPaymentUi`   | Same — maps `provider.type` to Stripe, Dummy, or future gateway components                            | Add new gateway UI in one switch               |
-| `PaymentGatewayAlerts`  | `gateways`                                                                                            | Warn when no / unsupported gateway on checkout |
-| `BillingAddressSection` | `billingAddress?`, `shippingAddress?`, `userAddresses?`, `isShippingRequired?`, `errors?`, `onChange` | Billing with same-as-shipping                  |
+| Component               | Props                                                                                                 | Use Case                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `PaymentMethodArea`     | `provider`, `checkout`, `billing`, error/notice callbacks                                             | Payment step wrapper                        |
+| `IntegratedPaymentUi`   | Same — maps `provider.type` to Stripe, Dummy, or future gateway components                            | Add new gateway UI in one switch            |
+| `PaymentGatewayAlerts`  | `gateways`                                                                                            | Warn when no integrated gateway on checkout |
+| `BillingAddressSection` | `billingAddress?`, `shippingAddress?`, `userAddresses?`, `isShippingRequired?`, `errors?`, `onChange` | Billing with same-as-shipping               |
 
 ## Usage Pattern
 

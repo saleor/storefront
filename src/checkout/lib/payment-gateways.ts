@@ -1,8 +1,6 @@
 export {
 	buildCheckoutGatewayMessages,
-	formatGatewayList,
 	getTransactionInitializeError,
-	getUnsupportedGatewayMessage,
 	type CheckoutGatewayMessages,
 } from "@/checkout/lib/payment/gateway-messages";
 
@@ -14,5 +12,3 @@ export {
 	isDummyGateway,
 	isDummyPaymentAllowed,
 } from "@/checkout/lib/payment/providers/dummy";
-
-export { hasUnsupportedPaymentGateway } from "@/checkout/lib/payment/integrated-gateways";

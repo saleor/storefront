@@ -1,11 +1,11 @@
 import {
+	DUMMY_GATEWAY_IDS,
 	findDummyGateway,
-	isDummyGateway,
 	isDummyPaymentAllowed,
 } from "@/checkout/lib/payment/providers/dummy";
 import {
+	STRIPE_GATEWAY_ID,
 	findStripeGateway,
-	isStripeGateway,
 	isStripePaymentEnabled,
 } from "@/checkout/lib/payment/providers/stripe";
 import { type PaymentGatewayLike, type PaymentSubmitMode } from "./types";
@@ -14,10 +14,10 @@ export type IntegratedGatewayType = "stripe" | "dummy";
 
 type IntegratedGatewayDefinition = {
 	type: IntegratedGatewayType;
+	ids: readonly string[];
 	submitMode: PaymentSubmitMode;
 	findGateway: (gateways: ReadonlyArray<PaymentGatewayLike>) => PaymentGatewayLike | undefined;
 	isEnabled: () => boolean;
-	matchesGateway: (gateway: PaymentGatewayLike) => boolean;
 };
 
 /**
@@ -27,32 +27,24 @@ type IntegratedGatewayDefinition = {
 export const INTEGRATED_GATEWAYS: readonly IntegratedGatewayDefinition[] = [
 	{
 		type: "stripe",
+		ids: [STRIPE_GATEWAY_ID],
 		submitMode: "client",
 		findGateway: (gateways) => findStripeGateway(gateways),
 		isEnabled: isStripePaymentEnabled,
-		matchesGateway: (gateway) => isStripeGateway(gateway.id),
 	},
 	{
 		type: "dummy",
+		ids: DUMMY_GATEWAY_IDS,
 		submitMode: "server",
 		findGateway: (gateways) => findDummyGateway(gateways),
 		isEnabled: isDummyPaymentAllowed,
-		matchesGateway: isDummyGateway,
 	},
 ];
 
-export function isIntegratedGateway(gateway: PaymentGatewayLike): boolean {
-	return INTEGRATED_GATEWAYS.some(
-		(definition) => definition.matchesGateway(gateway) && definition.isEnabled(),
-	);
-}
-
-/** Gateways on the checkout that this storefront cannot process yet (e.g. Adyen when not wired). */
-export function hasUnsupportedPaymentGateway(
-	gateways: ReadonlyArray<PaymentGatewayLike> | null | undefined,
-): boolean {
-	return (gateways ?? []).some((gateway) => !isIntegratedGateway(gateway));
-}
+/** The only apps `paymentGatewayInitialize` asks, so Saleor never returns an app the storefront can't handle. */
+export const INTEGRATED_GATEWAY_IDS: readonly string[] = INTEGRATED_GATEWAYS.flatMap(
+	(definition) => definition.ids,
+);
 
 export function findEnabledIntegratedGateway(
 	gateways: ReadonlyArray<PaymentGatewayLike>,
