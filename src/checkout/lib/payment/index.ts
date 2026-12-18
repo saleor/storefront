@@ -25,7 +25,6 @@ export {
 	getStripeTransactionError,
 	parseStripeGatewayConfig,
 	parseStripeTransactionData,
-	type StripeGatewayConfig,
 	type StripeGatewayConfigData,
 	type StripeTransactionData,
 } from "./providers/stripe";

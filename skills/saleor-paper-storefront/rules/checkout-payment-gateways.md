@@ -13,11 +13,13 @@ How to integrate Saleor payment apps in the Paper checkout. Covers the registry 
 
 ## Architecture
 
-Saleor exposes payment apps on `checkout.availablePaymentGateways`. The storefront picks **one** integrated app via `INTEGRATED_GATEWAYS` (priority order), renders its UI, and drives Saleor's transaction mutations.
+The payment step discovers payment apps with one `paymentGatewayInitialize(id: checkoutId)` call **without** a `paymentGateways` list: Saleor calls `PAYMENT_GATEWAY_INITIALIZE_SESSION` on every subscribed app and returns `gatewayConfigs { id data errors }` (id = app identifier, no display name). Each entry is a `PaymentGatewayLike` and carries that app's config (e.g. Stripe's publishable key), so providers read config from `provider.gateway` instead of initializing again. The storefront picks **one** integrated app via `INTEGRATED_GATEWAYS` (priority order), renders its UI, and drives Saleor's transaction mutations.
+
+Do not use `checkout.availablePaymentGateways`: it is the legacy Payments API (deprecated in Saleor 3.23) and also lists legacy plugins and the built-in gift-card gateway.
 
 ```
-checkout.availablePaymentGateways
-        │
+usePaymentGateways()              ← paymentGatewayInitialize, no list (loading / ready / error)
+        │                           refreshes in background on billing-country change
         ▼
 resolvePaymentProvider()          ← INTEGRATED_GATEWAYS registry (priority)
         │
@@ -39,6 +41,7 @@ finalizeCheckoutOrder() / navigateToOrderConfirmation()
 
 | File                                                        | Purpose                                                                 |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `src/checkout/hooks/use-payment-gateways.ts`                | **Discovery** — `paymentGatewayInitialize` once per payment step        |
 | `src/checkout/lib/payment/integrated-gateways.ts`           | **Registry** — priority, env flags, supported-gateway detection         |
 | `src/checkout/lib/payment/resolve-provider.ts`              | Picks provider + `submitMode`                                           |
 | `src/checkout/lib/payment/execute-payment.ts`               | Server-submit flow only (`submitMode: "server"`)                        |
@@ -46,7 +49,7 @@ finalizeCheckoutOrder() / navigateToOrderConfirmation()
 | `src/checkout/components/payment/integrated-payment-ui.tsx` | **UI registry** — maps provider type → component                        |
 | `src/checkout/views/saleor-checkout/payment-step.tsx`       | Layout; uses `usesClientPaymentSubmit()` not provider-specific branches |
 | `src/app/(checkout)/actions.ts`                             | Saleor mutations + optional server guards                               |
-| `src/checkout/graphql/payment.graphql`                      | Transaction mutations                                                   |
+| `src/checkout/graphql/payment.graphql`                      | Gateway initialize + transaction mutations                              |
 
 ---
 
@@ -54,10 +57,10 @@ finalizeCheckoutOrder() / navigateToOrderConfirmation()
 
 Pick the pattern that matches how the Saleor payment app expects to be driven.
 
-| Pattern           | `submitMode` | Current example | Who clicks Pay?                | Typical flow                                                                                               |
-| ----------------- | ------------ | --------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| **Server-submit** | `"server"`   | Dummy Payment   | Payment step form / sticky bar | `transactionInitialize` → `checkoutComplete`                                                               |
-| **Client-submit** | `"client"`   | Stripe          | Provider component's button    | `paymentGatewayInitialize` → `transactionInitialize` → PSP SDK → `transactionProcess` → `checkoutComplete` |
+| Pattern           | `submitMode` | Current example | Who clicks Pay?                | Typical flow                                                                                          |
+| ----------------- | ------------ | --------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| **Server-submit** | `"server"`   | Dummy Payment   | Payment step form / sticky bar | `transactionInitialize` → `checkoutComplete`                                                          |
+| **Client-submit** | `"client"`   | Stripe          | Provider component's button    | config from discovery → `transactionInitialize` → PSP SDK → `transactionProcess` → `checkoutComplete` |
 
 **Shared by both patterns** (reuse — do not reimplement):
 
@@ -129,15 +132,15 @@ Processing UX: local overlay during confirm → `PaymentCompletingScreen` after 
 
 ### Stripe file map
 
-| File                                    | Purpose                                                       |
-| --------------------------------------- | ------------------------------------------------------------- |
-| `stripe-payment.tsx`                    | Loads publishable key, wraps `<Elements>`                     |
-| `stripe-payment-form.tsx`               | Express + Payment Element + Pay button                        |
-| `stripe-express-checkout.tsx`           | `ExpressCheckoutElement`, wallet availability                 |
-| `execute-stripe-checkout-payment.ts`    | Shared initialize → confirm → process → complete              |
-| `providers/stripe.ts`                   | Gateway ID, env flags, payment-method resolver, error parsing |
-| `stripe-checkout-completion-host.tsx`   | Shell-level 3DS return handler                                |
-| `stripe-payment-processing-overlay.tsx` | In-form processing state                                      |
+| File                                    | Purpose                                                          |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `stripe-payment.tsx`                    | Reads publishable key from its gateway entry, wraps `<Elements>` |
+| `stripe-payment-form.tsx`               | Express + Payment Element + Pay button                           |
+| `stripe-express-checkout.tsx`           | `ExpressCheckoutElement`, wallet availability                    |
+| `execute-stripe-checkout-payment.ts`    | Shared initialize → confirm → process → complete                 |
+| `providers/stripe.ts`                   | Gateway ID, env flags, payment-method resolver, error parsing    |
+| `stripe-checkout-completion-host.tsx`   | Shell-level 3DS return handler                                   |
+| `stripe-payment-processing-overlay.tsx` | In-form processing state                                         |
 
 ### Stripe environment variables
 
@@ -174,7 +177,7 @@ Create `src/checkout/lib/payment/providers/adyen.ts`:
 - `isAdyenGateway(gatewayId)` / `findAdyenGateway(gateways)`
 - `isAdyenPaymentEnabled()` — env flag (mirror Stripe: `NEXT_PUBLIC_ENABLE_ADYEN_PAYMENTS`)
 - `getAdyenPaymentGuardError(gatewayId)` — block `transactionInitialize` when flag is off
-- Parse `paymentGatewayInitialize` / `transactionInitialize` / `transactionProcess` `data` payloads
+- Parse the app's discovery entry `data` (from `provider.gateway`) and `transactionInitialize` / `transactionProcess` `data` payloads
 - User-facing error helpers for failed transaction events
 
 ### 2. Registry entry
@@ -214,7 +217,7 @@ Register in `integrated-payment-ui.tsx`:
 
 ```typescript
 case "adyen":
-  return <AdyenPayment checkout={checkout} gatewayName={provider.gateway.name} ... />;
+  return <AdyenPayment checkout={checkout} gateway={provider.gateway} ... />;
 ```
 
 ### 6. Server action guard (recommended)
@@ -249,7 +252,7 @@ NEXT_PUBLIC_ENABLE_ADYEN_PAYMENTS=true
 ENABLE_ADYEN_PAYMENTS=true
 ```
 
-Publishable keys and PSP config come from Saleor's `paymentGatewayInitialize` response — not from env (see Stripe).
+Publishable keys and PSP config come from the app's `paymentGatewayInitialize` entry (`provider.gateway.data`) — not from env (see Stripe). The app must subscribe to `PAYMENT_GATEWAY_INITIALIZE_SESSION` or discovery will not list it.
 
 ### 9. Manual QA checklist
 
@@ -277,12 +280,10 @@ Only touch `payment-step.tsx` for **provider-specific** extras (e.g. Stripe's `A
 
 ## Current integrated gateways
 
-| App           | Gateway ID                                     | Env flag                             | Submit mode |
-| ------------- | ---------------------------------------------- | ------------------------------------ | ----------- |
-| Stripe        | `saleor.app.payment.stripe`                    | `NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS` | `client`    |
-| Dummy Payment | `saleor.io.dummy-payment-app` (and legacy IDs) | `ALLOW_DUMMY_PAYMENT` / dev only     | `server`    |
-
-Gift card gateway (`saleor.io.gift-card-payment-gateway`) is **ignorable** — it does not block resolution.
+| App           | Gateway ID                    | Env flag                             | Submit mode |
+| ------------- | ----------------------------- | ------------------------------------ | ----------- |
+| Stripe        | `saleor.app.payment.stripe`   | `NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS` | `client`    |
+| Dummy Payment | `saleor.io.dummy-payment-app` | `ALLOW_DUMMY_PAYMENT` / dev only     | `server`    |
 
 ---
 

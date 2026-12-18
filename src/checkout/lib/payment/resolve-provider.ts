@@ -3,18 +3,10 @@ import {
 	isDummyGateway,
 	isDummyPaymentAllowed,
 } from "@/checkout/lib/payment/providers/dummy";
-import {
-	isIgnorableGateway,
-	findEnabledIntegratedGateway,
-	hasUnsupportedPaymentGateway,
-} from "./integrated-gateways";
+import { findEnabledIntegratedGateway, hasUnsupportedPaymentGateway } from "./integrated-gateways";
 import { type PaymentGatewayLike, type ResolvedPaymentProvider } from "./types";
 
-function hasSubstantiveGateway(gateways: ReadonlyArray<PaymentGatewayLike>): boolean {
-	return gateways.some((gateway) => !isIgnorableGateway(gateway));
-}
-
-/** Picks the payment integration for checkout.availablePaymentGateways. */
+/** Picks the payment integration from the payment apps `paymentGatewayInitialize` returned. */
 export function resolvePaymentProvider(
 	gateways: ReadonlyArray<PaymentGatewayLike> | null | undefined,
 ): ResolvedPaymentProvider {
@@ -34,7 +26,7 @@ export function resolvePaymentProvider(
 	const effectiveList =
 		dummyGateway && !isDummyPaymentAllowed() ? list.filter((gateway) => !isDummyGateway(gateway)) : list;
 
-	if (!hasSubstantiveGateway(effectiveList)) {
+	if (effectiveList.length === 0) {
 		return { type: "none" };
 	}
 	if (hasUnsupportedPaymentGateway(effectiveList)) {

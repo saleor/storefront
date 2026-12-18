@@ -18,7 +18,6 @@ export type {
 	CheckoutErrorFragmentFragment as CheckoutErrorFragment,
 	GiftCardFragmentFragment as GiftCardFragment,
 	ValidationRulesFragmentFragment as ValidationRulesFragment,
-	PaymentGatewayFragmentFragment as PaymentGatewayFragment,
 	OrderFragmentFragment as OrderFragment,
 	OrderLineFragmentFragment as OrderLineFragment,
 	ShippingFragmentFragment as ShippingFragment,

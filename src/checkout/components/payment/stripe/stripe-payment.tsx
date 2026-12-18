@@ -19,10 +19,11 @@ import { FreeOrderCheckout } from "./free-order-checkout";
 import { StripePaymentForm, type StripeBillingContext } from "./stripe-payment-form";
 import { useStripeGatewayConfig } from "./use-stripe-gateway-config";
 import { useCheckoutPaymentMessages } from "@/checkout/hooks/use-checkout-payment-messages";
+import { type PaymentGatewayLike } from "@/checkout/lib/payment/types";
 
 type StripePaymentProps = {
 	checkout: CheckoutFragment;
-	gatewayName?: string | null;
+	gateway: PaymentGatewayLike;
 	billing: StripeBillingContext;
 	onPaymentError: (message: string) => void;
 	onBillingErrors: (errors: Record<string, string>, focusField?: string) => void;
@@ -64,7 +65,7 @@ export const StripePayment: FC<StripePaymentProps> = (props) => {
 
 const StripePaidPayment: FC<StripePaymentProps> = ({
 	checkout,
-	gatewayName,
+	gateway,
 	billing,
 	onPaymentError,
 	onBillingErrors,
@@ -73,7 +74,7 @@ const StripePaidPayment: FC<StripePaymentProps> = ({
 }) => {
 	const { refreshCheckout } = useCheckoutData();
 	const paymentMessages = useCheckoutPaymentMessages();
-	const gatewayState = useStripeGatewayConfig(checkout);
+	const gatewayState = useStripeGatewayConfig(gateway);
 	const [stripePromise, setStripePromise] = useState<Stripe | null>(null);
 	const [lockedElementsOptions, setLockedElementsOptions] = useState<StripeElementsOptions | null>(null);
 	const [isRefreshingTotal, setIsRefreshingTotal] = useState(false);
@@ -142,7 +143,7 @@ const StripePaidPayment: FC<StripePaymentProps> = ({
 
 		let isMounted = true;
 
-		void loadStripe(gatewayState.config.stripePublishableKey!)
+		void loadStripe(gatewayState.publishableKey)
 			.then((stripe) => {
 				if (!isMounted) {
 					return;
@@ -161,18 +162,18 @@ const StripePaidPayment: FC<StripePaymentProps> = ({
 		};
 	}, [gatewayState, onPaymentError, paymentMessages.initFailed]);
 
-	if (gatewayState.status === "loading" || (gatewayState.status === "ready" && !stripePromise)) {
+	if (gatewayState.status === "ready" && !stripePromise) {
 		return (
-			<div className="bg-muted/30 flex items-center gap-3 rounded-lg border border-border p-6 text-sm text-muted-foreground">
+			<div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-6 text-sm text-muted-foreground">
 				<LoadingSpinner />
-				{paymentMessages.loadingGateway(gatewayName ?? "Stripe")}
+				{paymentMessages.loadingGateway(gateway.name ?? "Stripe")}
 			</div>
 		);
 	}
 
 	if (gatewayState.status === "error") {
 		return (
-			<div className="border-destructive/30 bg-destructive/5 flex items-start gap-3 rounded-lg border p-4">
+			<div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
 				<AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
 				<div>
 					<p className="font-medium text-destructive">{paymentMessages.stripeLoadTitle}</p>
@@ -184,7 +185,7 @@ const StripePaidPayment: FC<StripePaymentProps> = ({
 
 	if (hasTotalMismatch || isRefreshingTotal) {
 		return (
-			<div className="bg-muted/30 flex items-center gap-3 rounded-lg border border-border p-6 text-sm text-muted-foreground">
+			<div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-6 text-sm text-muted-foreground">
 				<LoadingSpinner />
 				Loading order total...
 			</div>

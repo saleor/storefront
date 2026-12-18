@@ -1,6 +1,10 @@
-import { type PaymentGatewayFragment } from "@/checkout/graphql";
-
-export type PaymentGatewayLike = Pick<PaymentGatewayFragment, "id" | "name">;
+/** A payment app on the checkout: one `paymentGatewayInitialize.gatewayConfigs` entry (id = app identifier). */
+export type PaymentGatewayLike = {
+	id: string;
+	name?: string | null;
+	data?: unknown;
+	errors?: ReadonlyArray<{ message?: string | null }> | null;
+};
 
 export type PaymentSubmitMode = "client" | "server";
 

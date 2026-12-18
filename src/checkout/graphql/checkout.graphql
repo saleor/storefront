@@ -25,16 +25,6 @@ fragment ValidationRulesFragment on AddressValidationData {
 	}
 }
 
-fragment PaymentGatewayFragment on PaymentGateway {
-	id
-	name
-	currencies
-	config {
-		field
-		value
-	}
-}
-
 fragment CheckoutFragment on Checkout {
 	id
 	email
@@ -63,9 +53,6 @@ fragment CheckoutFragment on Checkout {
 	authorizeStatus
 	chargeStatus
 	isShippingRequired
-	availablePaymentGateways {
-		...PaymentGatewayFragment
-	}
 	delivery {
 		id
 		shippingMethod {

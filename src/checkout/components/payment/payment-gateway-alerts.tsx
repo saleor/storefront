@@ -3,24 +3,23 @@
 import { type FC } from "react";
 import { AlertCircle, AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type PaymentGatewayFragment } from "@/checkout/graphql";
 import { useCheckoutGatewayMessages } from "@/checkout/hooks/use-checkout-gateway-messages";
-import { getUnsupportedGatewayMessage, resolvePaymentGatewayStatus } from "@/checkout/lib/payment-gateways";
+import { getUnsupportedGatewayMessage } from "@/checkout/lib/payment-gateways";
+import { isIntegratedPaymentProvider, type ResolvedPaymentProvider } from "@/checkout/lib/payment";
 
 type PaymentGatewayAlertsProps = {
-	gateways: ReadonlyArray<PaymentGatewayFragment> | null | undefined;
+	provider: ResolvedPaymentProvider;
 };
 
-export const PaymentGatewayAlerts: FC<PaymentGatewayAlertsProps> = ({ gateways }) => {
+export const PaymentGatewayAlerts: FC<PaymentGatewayAlertsProps> = ({ provider }) => {
 	const gatewayMessages = useCheckoutGatewayMessages();
 	const t = useTranslations("checkout.gateways");
-	const status = resolvePaymentGatewayStatus(gateways);
 
-	if (status.kind === "dummy" || status.kind === "stripe") {
+	if (isIntegratedPaymentProvider(provider)) {
 		return null;
 	}
 
-	if (status.kind === "none") {
+	if (provider.type === "none") {
 		return (
 			<div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
 				<AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
@@ -32,14 +31,14 @@ export const PaymentGatewayAlerts: FC<PaymentGatewayAlertsProps> = ({ gateways }
 		);
 	}
 
-	if (status.kind === "unsupported") {
+	if (provider.type === "unsupported") {
 		return (
 			<div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
 				<AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
 				<div>
 					<p className="font-medium text-amber-800">{t("unsupportedTitle")}</p>
 					<p className="mt-1 text-sm text-amber-700">
-						{getUnsupportedGatewayMessage(gateways, gatewayMessages)}
+						{getUnsupportedGatewayMessage(provider.gateways, gatewayMessages)}
 					</p>
 				</div>
 			</div>

@@ -10,9 +10,6 @@ import {
 } from "@/checkout/lib/payment/providers/stripe";
 import { type PaymentGatewayLike, type PaymentSubmitMode } from "./types";
 
-/** Built-in gateways this UI does not integrate with but should not block checkout. */
-export const IGNORABLE_GATEWAY_IDS = ["saleor.io.gift-card-payment-gateway"] as const;
-
 export type IntegratedGatewayType = "stripe" | "dummy";
 
 type IntegratedGatewayDefinition = {
@@ -44,10 +41,6 @@ export const INTEGRATED_GATEWAYS: readonly IntegratedGatewayDefinition[] = [
 	},
 ];
 
-export function isIgnorableGateway(gateway: PaymentGatewayLike): boolean {
-	return (IGNORABLE_GATEWAY_IDS as readonly string[]).includes(gateway.id);
-}
-
 export function isIntegratedGateway(gateway: PaymentGatewayLike): boolean {
 	return INTEGRATED_GATEWAYS.some(
 		(definition) => definition.matchesGateway(gateway) && definition.isEnabled(),
@@ -58,7 +51,7 @@ export function isIntegratedGateway(gateway: PaymentGatewayLike): boolean {
 export function hasUnsupportedPaymentGateway(
 	gateways: ReadonlyArray<PaymentGatewayLike> | null | undefined,
 ): boolean {
-	return (gateways ?? []).some((gateway) => !isIgnorableGateway(gateway) && !isIntegratedGateway(gateway));
+	return (gateways ?? []).some((gateway) => !isIntegratedGateway(gateway));
 }
 
 export function findEnabledIntegratedGateway(

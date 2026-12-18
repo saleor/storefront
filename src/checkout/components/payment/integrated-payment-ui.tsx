@@ -53,7 +53,7 @@ export const IntegratedPaymentUi: FC<IntegratedPaymentUiProps> = ({
 			return (
 				<StripePayment
 					checkout={checkout}
-					gatewayName={provider.gateway.name}
+					gateway={provider.gateway}
 					billing={billing}
 					onPaymentError={onPaymentError}
 					onBillingErrors={onBillingErrors}

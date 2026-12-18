@@ -1,6 +1,4 @@
-import { type PaymentGatewayFragment } from "@/checkout/graphql";
-
-type GatewayLike = Pick<PaymentGatewayFragment, "id" | "name">;
+import { type PaymentGatewayLike } from "./types";
 
 export type CheckoutGatewayMessages = {
 	unsupportedList: (gateways: string) => string;
@@ -54,13 +52,15 @@ export function buildCheckoutGatewayMessages(t: GatewayTranslator): CheckoutGate
 	};
 }
 
-export function formatGatewayList(gateways: ReadonlyArray<GatewayLike> | null | undefined): string {
-	return (gateways ?? []).map((gateway) => `${gateway.name ?? gateway.id} (${gateway.id})`).join(", ");
+export function formatGatewayList(gateways: ReadonlyArray<PaymentGatewayLike> | null | undefined): string {
+	return (gateways ?? [])
+		.map((gateway) => (gateway.name ? `${gateway.name} (${gateway.id})` : gateway.id))
+		.join(", ");
 }
 
 /** Shown when only unsupported production gateways are available on the checkout. */
 export function getUnsupportedGatewayMessage(
-	gateways: ReadonlyArray<GatewayLike> | null | undefined,
+	gateways: ReadonlyArray<PaymentGatewayLike> | null | undefined,
 	messages: CheckoutGatewayMessages,
 ): string {
 	const listed = formatGatewayList(gateways);
