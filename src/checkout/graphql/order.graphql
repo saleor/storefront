@@ -77,7 +77,7 @@ fragment OrderFragment on Order {
 	discounts {
 		type
 		name
-		amount {
+		total {
 			...Money
 		}
 	}

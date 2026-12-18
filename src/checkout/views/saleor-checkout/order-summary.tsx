@@ -150,7 +150,7 @@ function extractOrderData(order: OrderFragment): OrderSummaryData {
 		};
 	});
 
-	const discount = order.discounts?.reduce((sum, d) => sum + (d.amount?.amount || 0), 0) || 0;
+	const discount = order.discounts?.reduce((sum, d) => sum + (d.total?.amount || 0), 0) || 0;
 
 	return {
 		lines,
