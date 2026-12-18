@@ -85,57 +85,78 @@ export type ReferenceDoc = {
 	slug?: string;
 };
 
-/** A product variant, as the products index stores it. A field the merchant hid is absent. */
-export type ProductDoc = DocumentSchema & {
-	productId: string;
-	productName?: string;
-	variantName?: string;
-	slug: string;
-	/** Prices are integer minor units of `currency`; see `fromMinorUnits`. */
-	price?: number;
-	minPrice?: number;
-	maxPrice?: number;
-	currency?: string;
-	fractionDigits?: number;
-	inStock?: boolean;
-	variantsCount?: number;
-	media?: Array<{ type?: string; url?: string }>;
-	references?: Record<string, ReferenceDoc[]>;
-	/** Swatches per swatch attribute slug: a dot from `hex`, or `image`; either or both. */
-	swatches?: Record<string, Swatch[]>;
+/**
+ * Typed attribute values by attribute slug. A document leaves out a field with no value (never
+ * `""`, `[]` or `{}`), at every level; `false` and `0` are values.
+ */
+type AttributeFields = {
+	texts?: Record<string, string[]>;
+	booleans?: Record<string, boolean>;
+	numbers?: Record<string, number>;
 	/** Unix seconds. */
-	createdAt?: number;
-	/** The product's category and all its parents, for scoping a category page to its subtree. */
-	categoryIds?: string[];
-	/** Published collections the product is in; `collections` holds their translated names. */
-	collectionIds?: string[];
-	collections?: string[];
-	/** The product's place in each of its collections, from 0, in the merchant's order. */
-	collectionPositions?: Record<string, number>;
+	dates?: Record<string, number>;
+	references?: Record<string, ReferenceDoc[]>;
 };
+
+/** A product variant, as the products index stores it. A field with no value is absent. */
+export type ProductDoc = DocumentSchema &
+	AttributeFields & {
+		id: string;
+		productId: string;
+		productName: string;
+		variantName?: string;
+		slug: string;
+		description?: string;
+		/** Prices are integer minor units of `currency`; see `fromMinorUnits`. */
+		price?: number;
+		minPrice?: number;
+		maxPrice?: number;
+		currency?: string;
+		fractionDigits?: number;
+		inStock: boolean;
+		variantsCount?: number;
+		media?: Array<{ type?: string; url?: string }>;
+		metadata?: Record<string, string>;
+		/** Swatches per swatch attribute slug: a dot from `hex`, or `image`; either or both. */
+		swatches?: Record<string, Swatch[]>;
+		/** Unix seconds. */
+		createdAt: number;
+		/** The product's category and all its parents, for scoping a category page to its subtree. */
+		categoryIds?: string[];
+		/** Published collections the product is in; `collections` holds their translated names. */
+		collectionIds?: string[];
+		collections?: string[];
+		/** The product's place in each of its collections, from 0, in the merchant's order. */
+		collectionPositions?: Record<string, number>;
+	};
 
 export type Swatch = { name: string; hex?: string; image?: string };
 
 export type CategoryDoc = DocumentSchema & {
 	/** Saleor category id; product documents list it in `categoryIds`. */
 	id: string;
-	categoryName?: string;
-	slug?: string;
+	categoryName: string;
+	slug: string;
+	description?: string;
 	level?: number;
-	/** Parent names, top first. */
+	/** Parent names, top first; absent on a top-level category. */
 	path?: string[];
 	/** The same parents as `path`. */
 	ancestors?: Array<{ id: string; slug: string }>;
 };
 
-export type PageDoc = DocumentSchema & { title?: string; content?: string; slug?: string };
+export type PageDoc = DocumentSchema &
+	AttributeFields & { id: string; title: string; slug: string; content?: string };
 
 export type CollectionDoc = DocumentSchema & {
 	/** Saleor collection id; product documents list it in `collectionIds`. */
 	id: string;
-	collectionName?: string;
-	slug?: string;
-	backgroundImage?: { url?: string; alt?: string };
+	collectionName: string;
+	slug: string;
+	description?: string;
+	seoTitle?: string;
+	seoDescription?: string;
+	backgroundImage?: { url: string; alt?: string };
 };
 
 /** What the browser search box needs: no filters or sort orders, those belong to listings. */

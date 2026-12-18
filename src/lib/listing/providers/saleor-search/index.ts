@@ -116,8 +116,7 @@ function isoDate(seconds: number): string {
 
 function toCard(product: ProductDoc, query: ListingQuery, fractionDigits: number): ProductCardView {
 	const { price = 0, priceStop = null } = productPrices(product, fractionDigits);
-	const name = product.productName ?? "";
-	const swatches = Object.values(product.swatches ?? {}).flat();
+	const name = product.productName;
 	const references = Object.values(product.references ?? {})
 		.flat()
 		.flatMap((reference) => {
@@ -138,14 +137,17 @@ function toCard(product: ProductDoc, query: ListingQuery, fractionDigits: number
 		imageAlt: name,
 		href: buildStorefrontPath(query.locale, query.channel, `/products/${encodeURIComponent(product.slug)}`),
 		hasVariants: (Number(product.variantsCount) || 0) > 1,
+		// A reference without a page of its own (a variant) has no link
 		...(references.length > 0 && { references }),
-		...(swatches.length > 0 && {
-			colors: swatches.map((swatch) => ({
-				name: swatch.name,
-				slug: swatch.name,
-				hex: swatch.hex ?? "",
-				...(swatch.image && { image: swatch.image }),
-			})),
+		...(product.swatches && {
+			colors: Object.values(product.swatches)
+				.flat()
+				.map((swatch) => ({
+					name: swatch.name,
+					slug: swatch.name,
+					hex: swatch.hex ?? "",
+					...(swatch.image && { image: swatch.image }),
+				})),
 		}),
 	};
 }
@@ -297,7 +299,7 @@ export function createSaleorSearchListingProvider({
 			);
 			const collection = hits?.[0]?.document;
 			if (!collection) return null;
-			if (collection.collectionName) pinned = { facetId: "collections", value: collection.collectionName };
+			pinned = { facetId: "collections", value: collection.collectionName };
 			filters.push(`collectionIds:=[${filterValue(collection.id)}]`);
 			collectionOrder = `collectionPositions.${collection.id}:asc`;
 		}

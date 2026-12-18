@@ -22,39 +22,26 @@ export function SaleorSearchBox({
 				products: found.products.map((product) => ({
 					id: product.productId,
 					slug: product.slug,
-					name: product.productName ?? "",
+					name: product.productName,
 					image: product.media?.[0]?.url,
 					...productPrices(product, config.fractionDigits),
 					currency: product.currency,
 				})),
-				categories: found.categories.flatMap((category) =>
-					category.slug
-						? [
-								{
-									slug: category.slug,
-									name: category.categoryName ?? category.slug,
-									ancestors: (category.path ?? []).map((name, index) => ({
-										name,
-										slug: category.ancestors?.[index]?.slug,
-									})),
-								},
-							]
-						: [],
-				),
-				collections: found.collections.flatMap((collection) =>
-					collection.slug
-						? [
-								{
-									slug: collection.slug,
-									name: collection.collectionName ?? collection.slug,
-									image: collection.backgroundImage?.url,
-								},
-							]
-						: [],
-				),
-				pages: found.pages.flatMap((page) =>
-					page.slug ? [{ slug: page.slug, title: page.title ?? page.slug }] : [],
-				),
+				categories: found.categories.map((category) => ({
+					slug: category.slug,
+					name: category.categoryName,
+					// A top-level category has no parents
+					ancestors: (category.path ?? []).map((name, index) => ({
+						name,
+						slug: category.ancestors?.[index]?.slug,
+					})),
+				})),
+				collections: found.collections.map((collection) => ({
+					slug: collection.slug,
+					name: collection.collectionName,
+					image: collection.backgroundImage?.url,
+				})),
+				pages: found.pages.map((page) => ({ slug: page.slug, title: page.title })),
 			};
 		},
 		[config],
