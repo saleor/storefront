@@ -15,6 +15,8 @@ export type SearchFacet = {
 	display: "list" | "swatch" | "range" | "boolean" | "hierarchy" | (string & {});
 	/** `range` only: a `date` field holds Unix seconds, a `money` field minor units. */
 	valueType?: "number" | "date" | "money" | (string & {});
+	/** `swatch` only: each value's dot. A value missing here shows as plain text. */
+	swatches?: Record<string, Omit<Swatch, "name">>;
 };
 
 export type SearchSort = { id: string; label: string; sort_by: string };
@@ -92,8 +94,8 @@ export type ProductDoc = DocumentSchema & {
 	variantsCount?: number;
 	media?: Array<{ type?: string; url?: string }>;
 	references?: Record<string, ReferenceDoc[]>;
-	/** The product's color swatches: a dot from `hex`, or `image` for a pattern; either or both. */
-	swatches?: Swatch[];
+	/** Swatches per swatch attribute slug: a dot from `hex`, or `image`; either or both. */
+	swatches?: Record<string, Swatch[]>;
 	/** Unix seconds. */
 	createdAt?: number;
 	/** The product's category and all its parents, for scoping a category page to its subtree. */

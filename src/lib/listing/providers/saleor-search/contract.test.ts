@@ -12,7 +12,6 @@ type Params = {
 	per_page?: number;
 	sort_by?: string;
 	max_facet_values?: number;
-	include_fields?: string;
 };
 
 const CATALOG = Array.from({ length: 15 }, (_, index) => ({
@@ -35,10 +34,12 @@ const CATALOG = Array.from({ length: 15 }, (_, index) => ({
 			: undefined,
 	swatches:
 		index === 0
-			? [
-					{ name: "Navy", hex: "#000080" },
-					{ name: "Plaid", image: "https://example.com/plaid.png" },
-				]
+			? {
+					color: [
+						{ name: "Navy", hex: "#000080" },
+						{ name: "Plaid", image: "https://example.com/plaid.png" },
+					],
+				}
 			: undefined,
 }));
 
@@ -68,7 +69,12 @@ const SETTINGS: SaleorSearchSettings = {
 								valueType: "date",
 							},
 							{ field: "booleans.waterproof", label: "Waterproof", display: "boolean" },
-							{ field: "texts.color", label: "Color", display: "swatch" },
+							{
+								field: "texts.color",
+								label: "Color",
+								display: "swatch",
+								swatches: { Navy: { hex: "#000080" }, Plaid: { image: "https://example.com/plaid.png" } },
+							},
 							{ field: "colors", label: "Colors", display: "carousel" },
 						],
 						sorts: [
@@ -92,6 +98,7 @@ const FACET_COUNTS = [
 		counts: [
 			{ value: "Navy", count: 4 },
 			{ value: "Plaid", count: 1 },
+			{ value: "Teal", count: 1 },
 		],
 	},
 	{ field_name: "colors", counts: [{ value: "blue", count: 4 }] },
@@ -229,6 +236,7 @@ describe("saleor-search listing provider", () => {
 		expect(facet("texts.color")?.values).toMatchObject([
 			{ value: "Navy", hex: "#000080" },
 			{ value: "Plaid", image: "https://example.com/plaid.png" },
+			{ value: "Teal" },
 		]);
 		expect(result?.items[0]?.colors).toEqual([
 			{ name: "Navy", slug: "Navy", hex: "#000080" },
@@ -277,11 +285,15 @@ describe("saleor-search listing provider", () => {
 		expect(result?.facets.find((facet) => facet.id === "price")?.bounds).toEqual({ min: "9", max: "25" });
 	});
 
-	it("colors a swatch value from any matching product, not only this page's", async () => {
+	it("draws swatch values from the settings in one search; a value without a swatch is plain text", async () => {
+		calls.length = 0;
 		const result = await provider.load({ ...query, page: { mode: "offset", number: 2 } });
+		expect(calls).toHaveLength(1);
 		expect(result?.items.some((item) => item.colors)).toBe(false);
-		expect(helperSearch()?.include_fields).toBe("swatches");
-		expect(result?.facets.find((facet) => facet.id === "texts.color")?.values[0]?.hex).toBe("#000080");
+		const values = result?.facets.find((facet) => facet.id === "texts.color")?.values;
+		expect(values?.[0]?.hex).toBe("#000080");
+		expect(values?.[2]).not.toHaveProperty("hex");
+		expect(values?.[2]).not.toHaveProperty("image");
 	});
 
 	it("links every node of a category page's tree to its category page, the page itself current", async () => {
