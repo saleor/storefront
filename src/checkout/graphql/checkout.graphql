@@ -469,4 +469,63 @@ fragment LineAssignedAttribute on AssignedAttribute {
 	... on AssignedDateTimeAttribute {
 		dateTime: value
 	}
+	... on AssignedTextAttribute {
+		richText: value
+		richTextTranslation: translation(languageCode: $languageCode)
+	}
+	... on AssignedFileAttribute {
+		fileValue: value {
+			url
+		}
+	}
+	... on AssignedSinglePageReferenceAttribute {
+		ref: value {
+			name: title
+		}
+	}
+	... on AssignedSingleProductReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleProductVariantReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleCategoryReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleCollectionReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedMultiPageReferenceAttribute {
+		refs: value {
+			name: title
+		}
+	}
+	... on AssignedMultiProductReferenceAttribute {
+		refs: value {
+			name
+		}
+	}
+	... on AssignedMultiProductVariantReferenceAttribute {
+		refs: value {
+			name
+		}
+	}
+	... on AssignedMultiCategoryReferenceAttribute {
+		refs: value {
+			name
+		}
+	}
+	... on AssignedMultiCollectionReferenceAttribute {
+		refs: value {
+			name
+		}
+	}
 }

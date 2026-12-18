@@ -37,7 +37,30 @@ export type AssignedVariantAttribute = {
 	plainTextTranslation?: string | null;
 	date?: string | null;
 	dateTime?: string | null;
+	richText?: unknown;
+	richTextTranslation?: unknown;
+	fileValue?: { url?: string | null } | null;
+	ref?: { name?: string | null } | null;
+	refs?: ReadonlyArray<{ name?: string | null }>;
 };
+
+/** Plain text of an EditorJS rich-text value (Saleor's AssignedTextAttribute JSON). */
+function richTextToPlain(value: unknown): string | null {
+	const blocks = (value as { blocks?: Array<{ data?: { text?: unknown } } | null> } | null)?.blocks;
+	if (!Array.isArray(blocks)) return null;
+	const text = blocks
+		.map((block) =>
+			typeof block?.data?.text === "string" ? block.data.text.replace(/<[^>]*>/g, "").trim() : "",
+		)
+		.filter(Boolean)
+		.join(" ");
+	return text || null;
+}
+
+function fileName(url: string): string {
+	const path = url.split(/[?#]/)[0] ?? "";
+	return decodeURIComponent(path.slice(path.lastIndexOf("/") + 1));
+}
 
 export type VariantSelectionScope = {
 	assignedVariantAttributes?: ReadonlyArray<{ attribute: { slug: string } }> | null;
@@ -59,6 +82,13 @@ function assignedValues(assigned: AssignedVariantAttribute): SaleorAttributeValu
 		return [{ name: `${assigned.attribute.name ?? ""}: ${label}`, slug: String(assigned.boolean) }];
 	}
 	if (assigned.plainText) return [{ name: assigned.plainText, translation: assigned.plainTextTranslation }];
+	const richText = richTextToPlain(assigned.richText);
+	if (richText) return [{ name: richText, translation: richTextToPlain(assigned.richTextTranslation) }];
+	if (assigned.fileValue?.url) {
+		return [{ name: fileName(assigned.fileValue.url), file: { url: assigned.fileValue.url } }];
+	}
+	if (assigned.ref) return [{ name: assigned.ref.name }];
+	if (assigned.refs) return assigned.refs.map((ref) => ({ name: ref.name }));
 	const date = assigned.date ?? assigned.dateTime;
 	return date ? [{ name: date }] : [];
 }

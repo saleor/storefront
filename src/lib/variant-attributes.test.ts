@@ -24,7 +24,27 @@ describe("toVariantAttribute", () => {
 		expect(values({ attribute: attr("note"), plainText: "Hi", plainTextTranslation: "Cześć" })).toEqual([
 			{ name: "Hi", translation: "Cześć" },
 		]);
-		expect(values({ attribute: attr("ref") })).toEqual([]);
+		expect(
+			values({
+				attribute: attr("care"),
+				richText: { blocks: [{ data: { text: "Wash <b>cold</b>" } }, { data: { text: "Dry flat" } }] },
+				richTextTranslation: { blocks: [{ data: { text: "Prać w zimnej" } }] },
+			}),
+		).toEqual([{ name: "Wash cold Dry flat", translation: "Prać w zimnej" }]);
+		expect(
+			values({
+				attribute: attr("manual"),
+				fileValue: { url: "https://cdn.example/files/Size%20guide.pdf?v=2" },
+			}),
+		).toEqual([{ name: "Size guide.pdf", file: { url: "https://cdn.example/files/Size%20guide.pdf?v=2" } }]);
+		expect(values({ attribute: attr("designer"), ref: { name: "Jane Doe" } })).toEqual([
+			{ name: "Jane Doe" },
+		]);
+		expect(values({ attribute: attr("pairs"), refs: [{ name: "Cap" }, { name: "Scarf" }] })).toEqual([
+			{ name: "Cap" },
+			{ name: "Scarf" },
+		]);
+		expect(values({ attribute: attr("empty") })).toEqual([]);
 	});
 });
 

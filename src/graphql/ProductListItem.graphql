@@ -94,7 +94,7 @@ fragment ProductListItem on Product {
 			node {
 				id
 				assignedAttributes {
-					...VariantAssignedAttribute
+					...PlpVariantAttribute
 				}
 			}
 		}
