@@ -17,7 +17,7 @@ fragment OrderLineFragment on OrderLine {
 				name
 			}
 		}
-		assignedAttributes {
+		assignedAttributes(limit: 20) {
 			...LineAssignedAttribute
 		}
 	}

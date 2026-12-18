@@ -52,7 +52,7 @@ query CheckoutFind($id: ID!, $languageCode: LanguageCodeEnum!) {
 				}
 				name
 				id
-				assignedAttributes {
+				assignedAttributes(limit: 20) {
 					...VariantAssignedAttribute
 				}
 			}

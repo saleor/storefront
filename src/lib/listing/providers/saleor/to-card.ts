@@ -14,11 +14,17 @@ import { buildSaleorSrcSet } from "@/lib/images";
 import type { ProductCardView } from "@/lib/storefront/contract/listing";
 import { splitVariantAttributes, type SaleorVariantAttribute } from "@/lib/variant-attributes";
 
+type SampleVariant = NonNullable<ProductListItemFragment["productVariants"]>["edges"][number]["node"];
+
+/** The per-slug facet lookups in ProductListItem.graphql, one per PLP_FACETS attribute slug. */
+export const PLP_FACET_ATTRIBUTE_FIELDS = ["color", "colour", "size", "shoeSize", "clothingSize"] as const;
+
 /** Selection attributes (color, size) of the capped variant sample. */
 function sampleSelectionAttributes(product: ProductListItemFragment): SaleorVariantAttribute[] {
-	return (product.productVariants?.edges ?? []).flatMap(
-		({ node }) => splitVariantAttributes(node.assignedAttributes, product.productType).selectionAttributes,
-	);
+	return (product.productVariants?.edges ?? []).flatMap(({ node }: { node: SampleVariant }) => {
+		const assigned = PLP_FACET_ATTRIBUTE_FIELDS.flatMap((field) => node[field] ?? []);
+		return splitVariantAttributes(assigned, product.productType).selectionAttributes;
+	});
 }
 
 function attributeValueSlug(value: { name?: string | null; slug?: string | null }): string {

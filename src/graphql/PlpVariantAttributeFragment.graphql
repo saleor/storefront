@@ -1,19 +1,12 @@
-# Product-list variant sample: only what swatches and facet chips read. `assignedAttributes` cannot
-# be scoped to selection attributes, so every attribute comes back; keep each one this small.
-# Numeric/boolean values have no value slug to filter on, so they are left out on purpose.
+# Product-list variant sample: only what swatches and facet chips read. Facet attributes are
+# single-choice (dropdown) or swatch; numeric/boolean values have no value slug to filter on, and
+# multi-choice cannot drive variant selection, so those members are left out on purpose.
 fragment PlpVariantAttribute on AssignedAttribute {
 	attribute {
 		slug
 	}
 	... on AssignedSingleChoiceAttribute {
 		choice: value {
-			name
-			slug
-			translation(languageCode: $languageCode)
-		}
-	}
-	... on AssignedMultiChoiceAttribute {
-		choices: value {
 			name
 			slug
 			translation(languageCode: $languageCode)

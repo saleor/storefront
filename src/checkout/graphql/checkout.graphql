@@ -123,7 +123,7 @@ fragment CheckoutLineFragment on CheckoutLine {
 		...Money
 	}
 	variant {
-		assignedAttributes {
+		assignedAttributes(limit: 20) {
 			...LineAssignedAttribute
 		}
 		id
@@ -442,7 +442,7 @@ fragment LineAssignedAttribute on AssignedAttribute {
 		}
 	}
 	... on AssignedMultiChoiceAttribute {
-		choices: value {
+		choices: value(limit: 5) {
 			name
 			translation(languageCode: $languageCode)
 		}
@@ -504,27 +504,27 @@ fragment LineAssignedAttribute on AssignedAttribute {
 		}
 	}
 	... on AssignedMultiPageReferenceAttribute {
-		refs: value {
+		refs: value(limit: 5) {
 			name: title
 		}
 	}
 	... on AssignedMultiProductReferenceAttribute {
-		refs: value {
+		refs: value(limit: 5) {
 			name
 		}
 	}
 	... on AssignedMultiProductVariantReferenceAttribute {
-		refs: value {
+		refs: value(limit: 5) {
 			name
 		}
 	}
 	... on AssignedMultiCategoryReferenceAttribute {
-		refs: value {
+		refs: value(limit: 5) {
 			name
 		}
 	}
 	... on AssignedMultiCollectionReferenceAttribute {
-		refs: value {
+		refs: value(limit: 5) {
 			name
 		}
 	}

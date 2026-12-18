@@ -93,7 +93,21 @@ fragment ProductListItem on Product {
 		edges {
 			node {
 				id
-				assignedAttributes {
+				# One lookup per PLP_FACETS attribute slug (src/config/facets.ts); a test keeps them in sync.
+				# `assignedAttributes` would cost limit × variants × products and exceed Saleor's query cost cap.
+				color: assignedAttribute(slug: "color") {
+					...PlpVariantAttribute
+				}
+				colour: assignedAttribute(slug: "colour") {
+					...PlpVariantAttribute
+				}
+				size: assignedAttribute(slug: "size") {
+					...PlpVariantAttribute
+				}
+				shoeSize: assignedAttribute(slug: "shoe-size") {
+					...PlpVariantAttribute
+				}
+				clothingSize: assignedAttribute(slug: "clothing-size") {
 					...PlpVariantAttribute
 				}
 			}
