@@ -9,9 +9,6 @@ import {
 	type SaleorSearchSettings,
 } from "@/lib/saleor-search";
 
-// Indexes, searched fields, filters and sort orders of every channel and language
-const SETTINGS_URL = "https://purely-saved-basilisk.ngrok-free.app/api/storefront/v1/settings";
-
 /**
  * The store's search settings. Cached with the search-engine listing TTL (revalidated within
  * 2 minutes), so changes the merchant makes in the Dashboard reach the storefront well within 5.
@@ -19,7 +16,11 @@ const SETTINGS_URL = "https://purely-saved-basilisk.ngrok-free.app/api/storefron
 export async function getSaleorSearchSettings(): Promise<SaleorSearchSettings> {
 	"use cache";
 	applyListingTtl();
-	const response = await fetch(`${SETTINGS_URL}?key=${encodeURIComponent(SALEOR_SEARCH_API_KEY)}`);
+	// Indexes, searched fields, filters and sort orders of every channel and language
+	const settingsUrl = process.env.SALEOR_SEARCH_SETTINGS_URL;
+	if (!settingsUrl)
+		throw new Error("Saleor Search: SALEOR_SEARCH_SETTINGS_URL is not set (configuration error)");
+	const response = await fetch(`${settingsUrl}?key=${encodeURIComponent(SALEOR_SEARCH_API_KEY)}`);
 	// A failure throws, and a thrown error is not cached: the next request asks again
 	if (response.status === 401) {
 		throw new Error("Saleor Search: SALEOR_SEARCH_API_KEY is not a valid key (configuration error)");
