@@ -119,7 +119,7 @@ function PlpListingFrame({
 			<div
 				className={cn(
 					sidebar &&
-						"lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:py-8",
+						"lg:sticky lg:top-24 lg:mb-8 lg:max-h-[calc(100vh-9rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:py-8",
 				)}
 			>
 				{filterBar}
