@@ -17,15 +17,8 @@ fragment OrderLineFragment on OrderLine {
 				name
 			}
 		}
-		attributes(variantSelection: ALL) {
-			values {
-				name
-				dateTime
-				boolean
-				translation(languageCode: $languageCode) {
-					name
-				}
-			}
+		assignedAttributes {
+			...LineAssignedAttribute
 		}
 	}
 	totalPrice {

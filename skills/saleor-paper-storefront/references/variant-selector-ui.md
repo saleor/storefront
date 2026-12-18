@@ -21,11 +21,11 @@ Registry: `renderers/index.ts`. Override per attribute via `VariantSelectionSect
 GraphQL must fetch swatch data on variant attribute values:
 
 ```graphql
-selectionAttributes: attributes(variantSelection: VARIANT_SELECTION) {
-  attribute { slug name inputType }
-  values {
+# VariantAssignedAttributeFragment.graphql
+... on AssignedSwatchAttribute {
+  swatch: value {
     name
-    value          # hex color when set
+    hexColor       # hex color when set
     file { url }   # image when set
   }
 }

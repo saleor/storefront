@@ -19,12 +19,30 @@ import { tagPrimaryCatalogSlug } from "@/lib/catalog/tag-primary-slug";
 import { CACHE_PROFILES, cachedQuery } from "@/lib/saleor";
 import { graphqlLanguageCodeVariables } from "@/lib/graphql-locale";
 import { pickTranslatedName, withTranslatedProductFields } from "@/lib/saleor-translations";
+import {
+	splitVariantAttributes,
+	type SplitVariantAttributes,
+	type VariantSelectionScope,
+} from "@/lib/variant-attributes";
 
 export type ProductShell = NonNullable<ProductDetailsQuery["product"]>;
 
-export type PdpVariant = NonNullable<
+type PdpVariantNode = NonNullable<
 	NonNullable<NonNullable<ProductVariantsForPdpQuery["product"]>["productVariants"]>["edges"][number]
 >["node"];
+
+export type PdpVariant = Omit<PdpVariantNode, "assignedAttributes"> & SplitVariantAttributes;
+
+function toPdpVariant(
+	{ assignedAttributes, ...variant }: PdpVariantNode,
+	scope: VariantSelectionScope | null | undefined,
+): PdpVariant {
+	return {
+		...variant,
+		name: pickTranslatedName(variant),
+		...splitVariantAttributes(assignedAttributes, scope),
+	};
+}
 
 export type ProductVariantsForPdpResult = {
 	variants: PdpVariant[];
@@ -209,10 +227,7 @@ export async function getProductVariantsForPdp(
 	}
 
 	return {
-		variants: variants.map((variant) => ({
-			...variant,
-			name: pickTranslatedName(variant),
-		})),
+		variants,
 		totalCount,
 		overBudget: false,
 		strategy: "matrix" as const,
@@ -257,11 +272,8 @@ async function getProductVariantForPdp(
 		return null;
 	}
 
-	const { product: _product, ...rest } = variant;
-	return {
-		...rest,
-		name: pickTranslatedName(rest),
-	};
+	const { product, ...rest } = variant;
+	return toPdpVariant(rest, product?.productType);
 }
 
 type LanguageVariables = ReturnType<typeof graphqlLanguageCodeVariables>;
@@ -294,7 +306,7 @@ async function fetchVariantPage(
 	if (!connection) return null;
 
 	return {
-		nodes: connection.edges.map((edge) => edge.node),
+		nodes: connection.edges.map((edge) => toPdpVariant(edge.node, data.product?.productType)),
 		totalCount: connection.totalCount,
 		hasNextPage: connection.pageInfo.hasNextPage,
 		endCursor: connection.pageInfo.endCursor,

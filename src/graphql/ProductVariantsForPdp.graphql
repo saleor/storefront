@@ -9,6 +9,9 @@ query ProductVariantsForPdp(
 ) {
 	product(slug: $slug, channel: $channel) {
 		id
+		productType {
+			...VariantSelectionScope
+		}
 		productVariants(first: $first, after: $after) {
 			totalCount
 			pageInfo {

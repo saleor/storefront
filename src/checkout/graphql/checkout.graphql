@@ -136,15 +136,8 @@ fragment CheckoutLineFragment on CheckoutLine {
 		...Money
 	}
 	variant {
-		attributes(variantSelection: ALL) {
-			values {
-				name
-				dateTime
-				boolean
-				translation(languageCode: $languageCode) {
-					name
-				}
-			}
+		assignedAttributes {
+			...LineAssignedAttribute
 		}
 		id
 		name
@@ -445,5 +438,48 @@ mutation deliveryOptionsCalculate($id: ID!) {
 			message
 			code
 		}
+	}
+}
+
+# Line labels ("Black / M") via the typed `assignedAttributes` API (`ProductVariant.attributes` is
+# deprecated in Saleor 3.23). Aliases match the storefront's VariantAssignedAttribute fragment so
+# `toVariantAttribute` in src/lib/variant-attributes.ts reads both.
+fragment LineAssignedAttribute on AssignedAttribute {
+	attribute {
+		name
+	}
+	... on AssignedSingleChoiceAttribute {
+		choice: value {
+			name
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedMultiChoiceAttribute {
+		choices: value {
+			name
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedSwatchAttribute {
+		swatch: value {
+			name
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedNumericAttribute {
+		numeric: value
+	}
+	... on AssignedBooleanAttribute {
+		boolean: value
+	}
+	... on AssignedPlainTextAttribute {
+		plainText: value
+		plainTextTranslation: translation(languageCode: $languageCode)
+	}
+	... on AssignedDateAttribute {
+		date: value
+	}
+	... on AssignedDateTimeAttribute {
+		dateTime: value
 	}
 }

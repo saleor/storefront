@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { withTranslatedCartCheckout } from "./cart-checkout";
 
 describe("withTranslatedCartCheckout", () => {
-	it("translates product, variant, and attribute labels for cart display", () => {
+	it("translates labels and lists selection attributes before the rest", () => {
 		const checkout = withTranslatedCartCheckout({
 			id: "chk",
 			email: null,
@@ -22,13 +22,21 @@ describe("withTranslatedCartCheckout", () => {
 							slug: "hoodie",
 							translation: { name: "Bluza" },
 							thumbnail: null,
+							productType: {
+								assignedVariantAttributes: [{ attribute: { slug: "color" } }],
+							},
 							category: {
 								name: "Apparel",
 								translation: { name: "Odzież" },
 							},
 						},
 						pricing: null,
-						selectionAttributes: [
+						assignedAttributes: [
+							{
+								attribute: { name: "Material", slug: "material", inputType: null, translation: null },
+								plainText: "Cotton",
+								plainTextTranslation: "Bawełna",
+							},
 							{
 								attribute: {
 									name: "Color",
@@ -36,17 +44,9 @@ describe("withTranslatedCartCheckout", () => {
 									inputType: null,
 									translation: { name: "Kolor" },
 								},
-								values: [
-									{
-										name: "black",
-										value: "black",
-										translation: { name: "czarny" },
-										file: null,
-									},
-								],
+								choice: { name: "black", slug: "black", translation: "czarny" },
 							},
 						],
-						nonSelectionAttributes: [],
 					},
 				},
 			],
@@ -58,5 +58,7 @@ describe("withTranslatedCartCheckout", () => {
 		expect(line.variant.product.category?.name).toBe("Odzież");
 		expect(line.variant.attributes[0]?.attribute.name).toBe("Kolor");
 		expect(line.variant.attributes[0]?.values[0]?.name).toBe("czarny");
+		expect(line.variant.attributes[1]?.attribute.name).toBe("Material");
+		expect(line.variant.attributes[1]?.values[0]?.name).toBe("Bawełna");
 	});
 });

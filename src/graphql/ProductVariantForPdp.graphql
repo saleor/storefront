@@ -7,6 +7,9 @@ query ProductVariantForPdp($id: ID, $sku: String, $channel: String!, $languageCo
 		product {
 			id
 			slug
+			productType {
+				...VariantSelectionScope
+			}
 		}
 	}
 }

@@ -30,46 +30,43 @@ The `checkoutLinesAdd` mutation requires a specific `variantId`. Without selecti
 
 Saleor distinguishes between two types of variant attributes:
 
-| Type              | `variantSelection`      | Purpose                                | UI                  | Passed to Cart?           |
-| ----------------- | ----------------------- | -------------------------------------- | ------------------- | ------------------------- |
-| **Selection**     | `VARIANT_SELECTION`     | Identify which variant (color, size)   | Interactive picker  | No - just the `variantId` |
-| **Non-Selection** | `NOT_VARIANT_SELECTION` | Describe the variant (material, brand) | Display-only badges | No - already on variant   |
+| Type              | Product-type assignment   | Purpose                                | UI                  | Passed to Cart?           |
+| ----------------- | ------------------------- | -------------------------------------- | ------------------- | ------------------------- |
+| **Selection**     | `variantSelection: true`  | Identify which variant (color, size)   | Interactive picker  | No - just the `variantId` |
+| **Non-Selection** | `variantSelection: false` | Describe the variant (material, brand) | Display-only badges | No - already on variant   |
 
 **Key insight:** Neither type is "passed" to checkout. You only pass the `variantId`. All attributes are already stored on the variant in Saleor.
 
+`ProductVariant.attributes(variantSelection:)` is deprecated in Saleor 3.23, and its replacement `assignedAttributes` has no scope argument. Queries fetch every attribute plus the product type's selection slugs, and `splitVariantAttributes` (`src/lib/variant-attributes.ts`) splits them into `selectionAttributes` / `nonSelectionAttributes`, keeping Saleor's order:
+
 ```graphql
-# GraphQL queries use the variantSelection filter:
-selectionAttributes: attributes(variantSelection: VARIANT_SELECTION) { ... }
-nonSelectionAttributes: attributes(variantSelection: NOT_VARIANT_SELECTION) { ... }
+assignedAttributes { ...VariantAssignedAttribute }          # on the variant
+productType { ...VariantSelectionScope }                     # on the product
+# VariantSelectionScope = assignedVariantAttributes(variantSelection: VARIANT_SELECTION) { attribute { slug } }
 ```
+
+UI code reads only the split, normalized shape (`SaleorVariantAttribute { attribute, values[] }`), never the GraphQL union.
 
 Non-selection attributes are **display-only** - shown as informational badges, not interactive selectors.
 
 ## Saleor Swatch Attributes
 
-Saleor `inputType: SWATCH` attributes may provide a **hex color** (`value`), an **image** (`file.url`), or both. Common on demo catalog for Color and Audio quality.
+Saleor `inputType: SWATCH` attributes may provide a **hex color** (`hexColor`), an **image** (`file.url`), or both. Common on demo catalog for Color and Audio quality.
 
-Required GraphQL on `VariantDetailsFragment.graphql`:
+Required GraphQL on `VariantAssignedAttributeFragment.graphql`:
 
 ```graphql
-values {
-  name
-  value
-  file { url }
-}
-attribute {
-  slug
-  name
-  inputType
+... on AssignedSwatchAttribute {
+  swatch: value { name slug hexColor file { url } }
 }
 ```
 
 After changes: `pnpm run generate`.
 
-| Swatch data    | Renderer                | UI                                |
-| -------------- | ----------------------- | --------------------------------- |
-| `file.url`     | `ImageSwatchPillOption` | `h-12` labeled pill (icon + name) |
-| hex in `value` | `ColorSwatchOption`     | `h-12` circle                     |
+| Swatch data | Renderer                | UI                                |
+| ----------- | ----------------------- | --------------------------------- |
+| `file.url`  | `ImageSwatchPillOption` | `h-12` labeled pill (icon + name) |
+| `hexColor`  | `ColorSwatchOption`     | `h-12` circle                     |
 
 See [variant-selector-ui.md](../references/variant-selector-ui.md) for border/state classes.
 

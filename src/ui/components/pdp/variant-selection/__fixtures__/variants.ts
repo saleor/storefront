@@ -19,8 +19,8 @@ export const tshirtVariants: SaleorVariant[] = [
 		name: "Black / S",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", value: "black" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", hexColor: "black" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 29.99, currency: "USD" } },
@@ -32,8 +32,8 @@ export const tshirtVariants: SaleorVariant[] = [
 		name: "Black / M",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", value: "black" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", value: "m" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", hexColor: "black" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", hexColor: "m" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 29.99, currency: "USD" } },
@@ -45,8 +45,8 @@ export const tshirtVariants: SaleorVariant[] = [
 		name: "Black / L",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", value: "black" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "L", value: "l" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", hexColor: "black" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "L", hexColor: "l" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 29.99, currency: "USD" } },
@@ -58,8 +58,8 @@ export const tshirtVariants: SaleorVariant[] = [
 		name: "White / S",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", value: "white" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", hexColor: "white" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 29.99, currency: "USD" } },
@@ -71,8 +71,8 @@ export const tshirtVariants: SaleorVariant[] = [
 		name: "White / M",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", value: "white" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", value: "m" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", hexColor: "white" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", hexColor: "m" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 29.99, currency: "USD" } },
@@ -84,8 +84,8 @@ export const tshirtVariants: SaleorVariant[] = [
 		name: "White / L",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", value: "white" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "L", value: "l" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", hexColor: "white" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "L", hexColor: "l" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 29.99, currency: "USD" } },
@@ -104,8 +104,8 @@ export const sparseVariants: SaleorVariant[] = [
 		name: "Red / S",
 		quantityAvailable: 5,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Red", value: "red" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Red", hexColor: "red" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 	},
 	{
@@ -113,8 +113,8 @@ export const sparseVariants: SaleorVariant[] = [
 		name: "Blue / S",
 		quantityAvailable: 5,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", value: "blue" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", hexColor: "blue" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 	},
 	{
@@ -122,8 +122,8 @@ export const sparseVariants: SaleorVariant[] = [
 		name: "Blue / M",
 		quantityAvailable: 5,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", value: "blue" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", value: "m" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", hexColor: "blue" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", hexColor: "m" }] },
 		],
 	},
 	{
@@ -131,8 +131,8 @@ export const sparseVariants: SaleorVariant[] = [
 		name: "Blue / L",
 		quantityAvailable: 5,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", value: "blue" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "L", value: "l" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", hexColor: "blue" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "L", hexColor: "l" }] },
 		],
 	},
 ];
@@ -146,8 +146,8 @@ export const stockVariants: SaleorVariant[] = [
 		name: "Green / S",
 		quantityAvailable: 0, // Out of stock
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Green", value: "green" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Green", hexColor: "green" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 	},
 	{
@@ -155,8 +155,8 @@ export const stockVariants: SaleorVariant[] = [
 		name: "Green / M",
 		quantityAvailable: 3, // In stock
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Green", value: "green" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", value: "m" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Green", hexColor: "green" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", hexColor: "m" }] },
 		],
 	},
 	{
@@ -164,8 +164,8 @@ export const stockVariants: SaleorVariant[] = [
 		name: "Yellow / S",
 		quantityAvailable: 0, // Out of stock
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Yellow", value: "yellow" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Yellow", hexColor: "yellow" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 	},
 	{
@@ -173,8 +173,8 @@ export const stockVariants: SaleorVariant[] = [
 		name: "Yellow / M",
 		quantityAvailable: 0, // Out of stock
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Yellow", value: "yellow" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", value: "m" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Yellow", hexColor: "yellow" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", hexColor: "m" }] },
 		],
 	},
 ];
@@ -188,8 +188,8 @@ export const discountedVariants: SaleorVariant[] = [
 		name: "Purple / S",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Purple", value: "purple" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Purple", hexColor: "purple" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 19.99, currency: "USD" } }, // 20% off
@@ -201,8 +201,8 @@ export const discountedVariants: SaleorVariant[] = [
 		name: "Purple / M",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Purple", value: "purple" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", value: "m" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Purple", hexColor: "purple" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "M", hexColor: "m" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 24.99, currency: "USD" } }, // No discount
@@ -214,8 +214,8 @@ export const discountedVariants: SaleorVariant[] = [
 		name: "Orange / S",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Orange", value: "orange" }] },
-			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Orange", hexColor: "orange" }] },
+			{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 		],
 		pricing: {
 			price: { gross: { amount: 0, currency: "USD" } }, // FREE (100% off)
@@ -233,7 +233,7 @@ export const singleAttributeVariants: SaleorVariant[] = [
 		name: "Navy",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Navy", value: "navy" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Navy", hexColor: "navy" }] },
 		],
 	},
 	{
@@ -241,7 +241,7 @@ export const singleAttributeVariants: SaleorVariant[] = [
 		name: "Gray",
 		quantityAvailable: 10,
 		selectionAttributes: [
-			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Gray", value: "gray" }] },
+			{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Gray", hexColor: "gray" }] },
 		],
 	},
 ];

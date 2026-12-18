@@ -223,7 +223,7 @@ describe("groupVariantsByAttributes", () => {
 				quantityAvailable: 1,
 				selectionAttributes: [
 					{ attribute: { slug: "shoe-size", name: "Shoe size" }, values: [{ name: "42" }] },
-					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", value: "#000" }] },
+					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Black", hexColor: "#000" }] },
 				],
 			},
 			{
@@ -232,7 +232,7 @@ describe("groupVariantsByAttributes", () => {
 				quantityAvailable: 1,
 				selectionAttributes: [
 					{ attribute: { slug: "shoe-size", name: "Shoe size" }, values: [{ name: "39" }] },
-					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", value: "#fff" }] },
+					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "White", hexColor: "#fff" }] },
 				],
 			},
 		];
@@ -277,7 +277,7 @@ describe("groupVariantsByAttributes", () => {
 				selectionAttributes: [
 					{
 						attribute: { slug: "color", name: "Color", inputType: "SWATCH" },
-						values: [{ name: "Sky blue", value: "#87CEEB" }],
+						values: [{ name: "Sky blue", hexColor: "#87CEEB" }],
 					},
 				],
 			},
@@ -301,7 +301,7 @@ describe("groupVariantsByAttributes", () => {
 						values: [
 							{
 								name: "Standard",
-								value: "",
+								hexColor: "",
 								file: { url: "https://example.com/waveform.svg" },
 							},
 						],
@@ -318,7 +318,7 @@ describe("groupVariantsByAttributes", () => {
 						values: [
 							{
 								name: "Hi-Res 24-bit",
-								value: "",
+								hexColor: "",
 								file: { url: "https://example.com/hires.svg" },
 							},
 						],
@@ -438,8 +438,8 @@ describe("getUnavailableAttributeInfo", () => {
 				name: "Pink / XL",
 				quantityAvailable: 0, // Out of stock
 				selectionAttributes: [
-					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Pink", value: "pink" }] },
-					{ attribute: { slug: "size", name: "Size" }, values: [{ name: "XL", value: "xl" }] },
+					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Pink", hexColor: "pink" }] },
+					{ attribute: { slug: "size", name: "Size" }, values: [{ name: "XL", hexColor: "xl" }] },
 				],
 			},
 			{
@@ -447,8 +447,8 @@ describe("getUnavailableAttributeInfo", () => {
 				name: "Blue / S",
 				quantityAvailable: 10,
 				selectionAttributes: [
-					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", value: "blue" }] },
-					{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", value: "s" }] },
+					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", hexColor: "blue" }] },
+					{ attribute: { slug: "size", name: "Size" }, values: [{ name: "S", hexColor: "s" }] },
 				],
 			},
 		];
@@ -506,7 +506,7 @@ describe("edge cases", () => {
 				name: "Test Blue",
 				quantityAvailable: null,
 				selectionAttributes: [
-					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", value: "blue" }] },
+					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Blue", hexColor: "blue" }] },
 				],
 			},
 			{
@@ -514,7 +514,7 @@ describe("edge cases", () => {
 				name: "Test Red",
 				quantityAvailable: 5,
 				selectionAttributes: [
-					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Red", value: "red" }] },
+					{ attribute: { slug: "color", name: "Color" }, values: [{ name: "Red", hexColor: "red" }] },
 				],
 			},
 		];
@@ -542,7 +542,7 @@ describe("attribute value translations", () => {
 							name: "Color",
 							translation: { name: "Kolor" },
 						},
-						values: [{ name: "black", value: "black", translation: { name: "czarny" } }],
+						values: [{ name: "black", hexColor: "black", translation: "czarny" }],
 					},
 				],
 			},

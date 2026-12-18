@@ -1,0 +1,54 @@
+# Variant attribute values via the typed `assignedAttributes` API (`ProductVariant.attributes` is
+# deprecated in Saleor 3.23). Every implementation names its `value` differently, so each one gets
+# an alias. `toVariantAttribute` in src/lib/variant-attributes.ts turns this into one internal shape.
+fragment VariantAssignedAttribute on AssignedAttribute {
+	attribute {
+		name
+		slug
+		inputType
+		translation(languageCode: $languageCode) {
+			name
+		}
+	}
+	... on AssignedSingleChoiceAttribute {
+		choice: value {
+			name
+			slug
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedMultiChoiceAttribute {
+		choices: value {
+			name
+			slug
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedSwatchAttribute {
+		swatch: value {
+			name
+			slug
+			hexColor
+			file {
+				url
+			}
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedNumericAttribute {
+		numeric: value
+	}
+	... on AssignedBooleanAttribute {
+		boolean: value
+	}
+	... on AssignedPlainTextAttribute {
+		plainText: value
+		plainTextTranslation: translation(languageCode: $languageCode)
+	}
+	... on AssignedDateAttribute {
+		date: value
+	}
+	... on AssignedDateTimeAttribute {
+		dateTime: value
+	}
+}

@@ -26,6 +26,9 @@ query CheckoutFind($id: ID!, $languageCode: LanguageCodeEnum!) {
 						url
 						alt
 					}
+					productType {
+						...VariantSelectionScope
+					}
 					category {
 						name
 						translation(languageCode: $languageCode) {
@@ -49,45 +52,8 @@ query CheckoutFind($id: ID!, $languageCode: LanguageCodeEnum!) {
 				}
 				name
 				id
-				selectionAttributes: attributes(variantSelection: VARIANT_SELECTION) {
-					attribute {
-						name
-						slug
-						inputType
-						translation(languageCode: $languageCode) {
-							name
-						}
-					}
-					values {
-						name
-						value
-						translation(languageCode: $languageCode) {
-							name
-						}
-						file {
-							url
-						}
-					}
-				}
-				nonSelectionAttributes: attributes(variantSelection: NOT_VARIANT_SELECTION) {
-					attribute {
-						name
-						slug
-						inputType
-						translation(languageCode: $languageCode) {
-							name
-						}
-					}
-					values {
-						name
-						value
-						translation(languageCode: $languageCode) {
-							name
-						}
-						file {
-							url
-						}
-					}
+				assignedAttributes {
+					...VariantAssignedAttribute
 				}
 			}
 		}

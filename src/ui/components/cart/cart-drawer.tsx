@@ -62,7 +62,7 @@ interface CartLine {
 			};
 			values: Array<{
 				name?: string | null;
-				value?: string | null;
+				hexColor?: string | null;
 			}>;
 		}>;
 	};
