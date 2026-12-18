@@ -20,6 +20,6 @@ export const LISTING_PROVIDER_REGISTRY = {
 export const LISTING_PROVIDERS = {
 	all: "saleor-search",
 	category: "saleor-search",
-	collection: "saleor",
+	collection: "saleor-search",
 	search: "saleor-search",
 } as const satisfies Record<ListingSurfaceKind, keyof typeof LISTING_PROVIDER_REGISTRY>;

@@ -11,6 +11,7 @@ import {
 	productPrices,
 	toMinorUnits,
 	type CategoryDoc,
+	type CollectionDoc,
 	type ProductDoc,
 	type SaleorSearchSettings,
 	type SearchFacet,
@@ -150,31 +151,25 @@ function toCard(product: ProductDoc, query: ListingQuery, fractionDigits: number
 
 /**
  * Every level of a hierarchy merged into one tree. A value is a full path ("Apparel > Shirts");
- * its parent is the path minus the last segment. On a category page the counts come from inside
- * that category; the page category is selected and every node with a known category page
- * navigates there, since the route fixes the category and a filter toggle would only empty it.
+ * its parent is the path minus the last segment.
  */
 function toTree(
 	facet: SearchFacet,
 	categoryList: readonly CategoryDoc[],
 	counts: Map<string, FacetCount>,
 	query: ListingQuery,
-	pageCategory?: string,
-	categoryHrefs?: ReadonlyMap<string, string>,
 ): FacetView | null {
 	const { base, fields } = hierarchyOf(facet, categoryList);
 	const values: FacetValueView[] = fields.flatMap((field) =>
 		(counts.get(field)?.counts ?? []).map(({ value, count }) => {
 			const parts = value.split(" > ");
-			const href = categoryHrefs?.get(value);
 			return {
 				value,
 				label: parts.at(-1) ?? value,
 				count,
-				selected: value === pageCategory || (query.selections[field]?.includes(value) ?? false),
+				selected: query.selections[field]?.includes(value) ?? false,
 				field,
 				parent: parts.slice(0, -1).join(" > ") || undefined,
-				...(href && { href }),
 			};
 		}),
 	);
@@ -236,10 +231,10 @@ export function createSaleorSearchListingProvider({
 	return {
 		id: "saleor-search",
 		capabilities: {
-			surfaces: ["all", "search", "category"],
+			surfaces: ["all", "search", "category", "collection"],
 			facetCounts: true,
 			pagination: "offset",
-			sorts: { all: BROWSE_SORTS, search: SORTS, category: SORTS },
+			sorts: { all: BROWSE_SORTS, search: SORTS, category: SORTS, collection: BROWSE_SORTS },
 		},
 		freshness: { kind: "ttl", profile: "listingTtl" },
 		async load(query): Promise<ListingResult | null> {
@@ -248,7 +243,8 @@ export function createSaleorSearchListingProvider({
 			if (!language) throw new Error(`Channel ${query.channel} has no search indexes yet`);
 			const { fractionDigits } = all.channels[query.channel]!;
 			const engine = await client(all.searchHost);
-			const { facets, sorts, ...params } = language.products;
+			// Display settings, not search parameters
+			const { facets, sorts, attributes: _attributes, ...params } = language.products;
 
 			const hierarchy = facets.find((facet) => displayOf(facet) === "hierarchy");
 			const categories =
@@ -268,8 +264,9 @@ export function createSaleorSearchListingProvider({
 
 			const filters: string[] = [];
 			let q = "*";
-			let pageCategory: string | undefined;
-			let categoryHrefs: Map<string, string> | undefined;
+			let collectionOrder: string | undefined;
+			/** The facet value the page fixes: its category or collection. */
+			let pinned: { facetId: string; value: string } | undefined;
 			if (query.surface.kind === "search") {
 				q = query.surface.text;
 			} else if (query.surface.kind === "category") {
@@ -279,17 +276,23 @@ export function createSaleorSearchListingProvider({
 				const slug = query.surface.slug;
 				const category = categories.find((doc) => doc.slug === slug);
 				if (!category) return null;
-				pageCategory = categoryPath(category);
-				categoryHrefs = new Map(
-					categories.flatMap((doc) => {
-						const path = entityPath("Category", doc.slug);
-						return path
-							? [[categoryPath(doc), buildStorefrontPath(query.locale, query.channel, path)] as const]
-							: [];
-					}),
-				);
+				if (hierarchy)
+					pinned = { facetId: hierarchyOf(hierarchy, categories).base, value: categoryPath(category) };
 				// The category and its subcategories: products list every parent in `categoryIds`
 				filters.push(`categoryIds:=[${filterValue(category.id)}]`);
+			} else if (query.surface.kind === "collection") {
+				if (!language.indexes.collections) {
+					throw new Error("Collection pages need a collections index in the search settings");
+				}
+				const { hits } = await engine
+					.collections<CollectionDoc>(language.indexes.collections)
+					.documents()
+					.search({ q: "*", filter_by: `slug:=${filterValue(query.surface.slug)}`, per_page: 1 });
+				const collection = hits?.[0]?.document;
+				if (!collection) return null;
+				if (collection.collectionName) pinned = { facetId: "collections", value: collection.collectionName };
+				filters.push(`collectionIds:=[${filterValue(collection.id)}]`);
+				collectionOrder = `collectionPositions.${collection.id}:asc`;
 			}
 
 			// Only the settings' filters: a Saleor-style `?colors=` URL must not 400 the engine
@@ -317,14 +320,16 @@ export function createSaleorSearchListingProvider({
 
 			const offered = sorts.filter((sort) => {
 				const id = sortIdOf(sort.id);
-				return id && (query.surface.kind === "all" ? BROWSE_SORTS : SORTS).includes(id);
+				const surfaceSorts = query.surface.kind === "all" || collectionOrder ? BROWSE_SORTS : SORTS;
+				return id && surfaceSorts.includes(id);
 			});
 			const chosen = query.sort && sorts.find((sort) => sortIdOf(sort.id) === query.sort);
-			const sortBy = (chosen || sorts[0])?.sort_by;
+			// A collection's default is the merchant's order
+			const sortBy = chosen ? chosen.sort_by : (collectionOrder ?? sorts[0]?.sort_by);
 			const number = query.page.mode === "offset" ? query.page.number : 1;
 			const documentsApi = engine.collections<ProductDoc>(language.indexes.products).documents();
 			const allFilters = [...filters, ...rangeFilters];
-			const [products, unranged] = await Promise.all([
+			const searches = Promise.all([
 				documentsApi.search({
 					q,
 					...params,
@@ -346,6 +351,21 @@ export function createSaleorSearchListingProvider({
 						})
 					: null,
 			]);
+			// A collection with no products yet has no position field, so the engine rejects its sort
+			const found = await searches.catch((error: unknown) => {
+				if (sortBy === collectionOrder && String(error).includes("collectionPositions.")) return null;
+				throw error;
+			});
+			if (!found) {
+				return {
+					items: [],
+					facets: [],
+					sorts: offered.map((sort) => sortIdOf(sort.id)!),
+					page: { mode: "offset", number, hasNextPage: false, hasPreviousPage: number > 1 },
+					total: { value: 0, exact: true },
+				};
+			}
+			const [products, unranged] = found;
 
 			const counts = new Map(
 				((products.facet_counts ?? []) as FacetCount[]).map((count) => [String(count.field_name), count]),
@@ -359,12 +379,23 @@ export function createSaleorSearchListingProvider({
 					group.hits[0] ? [toCard(group.hits[0].document, query, fractionDigits)] : [],
 				),
 				// In the settings' order
-				facets: facets.flatMap(
-					(facet) =>
-						(facet === hierarchy
-							? toTree(facet, categories, counts, query, pageCategory, categoryHrefs)
-							: toFacet(facet, counts.get(facet.field), query, fractionDigits)) ?? [],
-				),
+				facets: facets.flatMap((facet) => {
+					const view =
+						facet === hierarchy
+							? toTree(facet, categories, counts, query)
+							: toFacet(facet, counts.get(facet.field), query, fractionDigits);
+					if (!view) return [];
+					// The page's own category or collection: a chip that leaves for all products, not a filter
+					return view.id === pinned?.facetId
+						? {
+								...view,
+								pinned: {
+									value: pinned.value,
+									href: buildStorefrontPath(query.locale, query.channel, "/products"),
+								},
+							}
+						: view;
+				}),
 				sorts: offered.map((sort) => sortIdOf(sort.id)!),
 				page: {
 					mode: "offset",

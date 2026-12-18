@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { FacetValueView } from "@/lib/storefront/contract/listing";
@@ -39,10 +38,7 @@ export function treeTrail(
 
 const itemClass = "flex w-full items-baseline gap-2 py-1 text-left text-sm transition-colors";
 
-/**
- * A tree facet as nested lists. A node with `href` navigates (a category page fixes its own
- * category); any other node becomes the single selection through `onSelect`.
- */
+/** A tree facet as nested lists; a node becomes the single selection through `onSelect`. */
 export function FacetTree({
 	label,
 	values,
@@ -58,7 +54,7 @@ export function FacetTree({
 	const t = useTranslations("plp");
 	const { chain, children } = treeTrail(values, isSelected);
 	const current = chain.at(-1);
-	const canClear = current !== undefined && !current.href;
+	const canClear = current !== undefined;
 
 	const node = (value: FacetValueView) => {
 		const isCurrent = value === current;
@@ -76,11 +72,7 @@ export function FacetTree({
 			itemClass,
 			isCurrent ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
 		);
-		return value.href ? (
-			<Link href={value.href} aria-current={isCurrent ? "page" : undefined} className={className}>
-				{content}
-			</Link>
-		) : (
+		return (
 			<button
 				type="button"
 				onClick={() => onSelect(value)}

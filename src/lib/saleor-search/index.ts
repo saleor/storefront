@@ -23,7 +23,13 @@ export type SearchSort = { id: string; label: string; sort_by: string };
 
 type ContentType = "categories" | "pages" | "collections";
 
-export type ContentSettings = SearchParams<DocumentSchema> & { facets?: SearchFacet[] };
+/** An attribute's label and where its value sits in a document; the list is in display order. */
+export type SearchAttribute = { slug: string; label: string; field: string };
+
+export type ContentSettings = SearchParams<DocumentSchema> & {
+	facets?: SearchFacet[];
+	attributes?: SearchAttribute[];
+};
 
 /** One channel's indexes and search parameters in one language. */
 export type LanguageSettings = {
@@ -33,6 +39,7 @@ export type LanguageSettings = {
 		synonym_prefix?: boolean;
 		facets: SearchFacet[];
 		sorts: SearchSort[];
+		attributes?: SearchAttribute[];
 	};
 } & Partial<Record<ContentType, ContentSettings>>;
 
@@ -100,6 +107,11 @@ export type ProductDoc = DocumentSchema & {
 	createdAt?: number;
 	/** The product's category and all its parents, for scoping a category page to its subtree. */
 	categoryIds?: string[];
+	/** Published collections the product is in; `collections` holds their translated names. */
+	collectionIds?: string[];
+	collections?: string[];
+	/** The product's place in each of its collections, from 0, in the merchant's order. */
+	collectionPositions?: Record<string, number>;
 };
 
 export type Swatch = { name: string; hex?: string; image?: string };
@@ -119,6 +131,8 @@ export type CategoryDoc = DocumentSchema & {
 export type PageDoc = DocumentSchema & { title?: string; content?: string; slug?: string };
 
 export type CollectionDoc = DocumentSchema & {
+	/** Saleor collection id; product documents list it in `collectionIds`. */
+	id: string;
 	collectionName?: string;
 	slug?: string;
 	backgroundImage?: { url?: string; alt?: string };
@@ -170,7 +184,8 @@ export function languageSettings(
 
 /** Search box: products, categories, pages and collections matching the text, in one request. */
 export async function searchEverything(client: Client, language: LanguageSettings, q: string) {
-	const { facets: _facets, sorts: _sorts, ...products } = language.products;
+	// Display settings, not search parameters
+	const { facets: _facets, sorts: _sorts, attributes: _attributes, ...products } = language.products;
 	// A type the store doesn't index in this channel is left out
 	const types = (["categories", "pages", "collections"] as const).filter((type) => language.indexes[type]);
 	const { results } = await client.multiSearch.perform<DocumentSchema[]>(
@@ -178,7 +193,7 @@ export async function searchEverything(client: Client, language: LanguageSetting
 			searches: [
 				{ collection: language.indexes.products, ...products },
 				...types.map((type) => {
-					const { facets: _typeFacets, ...params } = language[type] ?? {};
+					const { facets: _typeFacets, attributes: _typeAttributes, ...params } = language[type] ?? {};
 					return { collection: language.indexes[type]!, ...params, per_page: 5 };
 				}),
 			],

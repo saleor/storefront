@@ -1,12 +1,19 @@
 "use client";
 
 import { Suspense, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { Pagination } from "@/ui/components/pagination";
 import type { ListingPageInfo, ListingSurface } from "@/lib/catalog/listing-query";
 import type { PlpFacetsPlacement } from "@/lib/storefront/templates";
 import type { FacetView } from "@/lib/storefront/contract/listing";
 import { cn } from "@/lib/utils";
-import { ActiveFilterChips, FilterBar, ResultsToolbar, type SortOption } from "./filter-bar";
+import {
+	type ActiveFilter,
+	ActiveFilterChips,
+	FilterBar,
+	ResultsToolbar,
+	type SortOption,
+} from "./filter-bar";
 import {
 	extractCategoryOptions,
 	extractColorOptions,
@@ -56,6 +63,25 @@ function sortOptionsFor(sorts?: readonly string[]): readonly SortOption[] | unde
 	const allowed = new Set(sorts);
 	const fallback = allowed.has("relevance") ? "relevance" : "featured";
 	return BAR_SORTS.filter((option) => option === fallback || allowed.has(option));
+}
+
+/** The facets a category or collection page fixes, as chips that leave for all products with the other filters. */
+function pinnedFilters(facets: readonly FacetView[], searchParams: URLSearchParams): ActiveFilter[] {
+	const kept = new URLSearchParams(searchParams);
+	for (const key of ["cursor", "direction", "page"]) kept.delete(key);
+	const query = kept.toString();
+	return facets.flatMap((facet) =>
+		facet.pinned
+			? [
+					{
+						key: `f.${facet.id}` as const,
+						label: facet.label ?? facet.id,
+						value: facet.pinned.value,
+						href: query ? `${facet.pinned.href}?${query}` : facet.pinned.href,
+					},
+				]
+			: [],
+	);
 }
 
 function hasFacetCounts(facets: readonly FacetView[]): boolean {
@@ -236,6 +262,8 @@ function PlpListingInteractive({
 		totalCount: listing.pending ? totalCount : listing.totalCount,
 	});
 
+	const searchParams = useSearchParams();
+	const chips = [...(engineFacets ? pinnedFilters(listing.facets, searchParams) : []), ...activeFilters];
 	const resultCount = listing.pending ? filterResultCount : listing.totalCount;
 	// No `?sort=` means the surface default, which is `relevance` on a search engine.
 	const sortValue = urlSortValue === "featured" ? defaultSort : urlSortValue;
@@ -246,9 +274,9 @@ function PlpListingInteractive({
 			sidebar={facetsPlacement === "sidebar"}
 			className={cn("transition-opacity", (isPending || listing.pending) && "opacity-60")}
 			chips={
-				activeFilters.length > 0 && (
+				chips.length > 0 && (
 					<ActiveFilterChips
-						activeFilters={activeFilters}
+						activeFilters={chips}
 						facets={engineFacets ? listing.facets : undefined}
 						onRemoveFilter={handleRemoveFilter}
 						onClearFilters={handleClearFilters}
@@ -283,7 +311,7 @@ function PlpListingInteractive({
 					onColorToggle={handleColorToggle}
 					onSizeToggle={handleSizeToggle}
 					onPriceRangeChange={handlePriceRangeChange}
-					activeFilters={activeFilters}
+					activeFilters={chips}
 					onRemoveFilter={handleRemoveFilter}
 					onClearFilters={handleClearFilters}
 					facets={engineFacets ? listing.facets : undefined}

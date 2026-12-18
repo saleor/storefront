@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/ui/components/ui/button";
@@ -88,6 +89,8 @@ export interface ActiveFilter {
 	displayValue?: string;
 	/** Category ancestors, root first, shown before the value. */
 	path?: readonly string[];
+	/** Fixed by the page (a category or collection page): removing it navigates here. */
+	href?: string;
 }
 
 function optionValue(option: FilterOption): string {
@@ -197,6 +200,7 @@ export function ActiveFilterChips({
 	className?: string;
 }) {
 	const t = useTranslations("plp");
+	const router = useRouter();
 	const { activeFilterTitle, activeFilterValue, activeFilterPath } = useFacetLabels(facets);
 	if (activeFilters.length === 0 || !onRemoveFilter || !onClearFilters) return null;
 	return (
@@ -206,7 +210,9 @@ export function ActiveFilterChips({
 					<span className="text-xs text-muted-foreground">{activeFilterTitle(filter.key)}:</span>
 					<CategoryPath path={activeFilterPath(filter)} name={activeFilterValue(filter)} />
 					<button
-						onClick={() => onRemoveFilter(filter.key, filter.value)}
+						onClick={() =>
+							filter.href ? router.push(filter.href) : onRemoveFilter(filter.key, filter.value)
+						}
 						className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-background/50"
 					>
 						<X className="h-3 w-3" />
@@ -214,14 +220,17 @@ export function ActiveFilterChips({
 					</button>
 				</Badge>
 			))}
-			<Button
-				variant="ghost"
-				size="sm"
-				className="h-6 shrink-0 px-2 text-xs text-muted-foreground"
-				onClick={onClearFilters}
-			>
-				{t("clearAll")}
-			</Button>
+			{/* "Clear all" keeps the page's own category or collection */}
+			{activeFilters.some((filter) => !filter.href) && (
+				<Button
+					variant="ghost"
+					size="sm"
+					className="h-6 shrink-0 px-2 text-xs text-muted-foreground"
+					onClick={onClearFilters}
+				>
+					{t("clearAll")}
+				</Button>
+			)}
 		</div>
 	);
 }
@@ -256,10 +265,11 @@ export function FilterBar({
 	const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 	const t = useTranslations("plp");
 	const { tFilter, filterLabel, facetTitle, facetValueLabel, facetForField } = useFacetLabels(facets);
+	/** A facet the page fixes (category or collection page) shows only as a chip. */
+	const offeredFacets = facets.filter((facet) => !facet.pinned);
 	const isFacetSelected = (field: string, value: string) => selectedFacets[field]?.includes(value) ?? false;
-	/** A node with `href` is fixed by the page, so the provider's flag is the truth; else the URL is. */
 	const isTreeNodeSelected = (facet: FacetView) => (option: FacetValueView) =>
-		option.href ? option.selected : isFacetSelected(option.field ?? facet.id, option.value);
+		isFacetSelected(option.field ?? facet.id, option.value);
 	const tree = (facet: FacetView) => (
 		<FacetTree
 			label={facetTitle(facet)}
@@ -321,7 +331,7 @@ export function FilterBar({
 		colorOptions.length > 0 ||
 		sizeOptions.length > 0 ||
 		priceRanges.length > 0 ||
-		facets.length > 0;
+		offeredFacets.length > 0;
 
 	const activeFilterCount =
 		selectedCategories.length +
@@ -429,7 +439,7 @@ export function FilterBar({
 			)}
 
 			{onFacetToggle &&
-				facets.map((facet) => (
+				offeredFacets.map((facet) => (
 					<div key={facet.id} className="px-4 py-6">
 						<h3 className="mb-4 text-sm font-medium uppercase tracking-wide text-muted-foreground">
 							{facetTitle(facet)}
@@ -674,7 +684,7 @@ export function FilterBar({
 								)}
 
 								{onFacetToggle &&
-									facets.map((facet) => {
+									offeredFacets.map((facet) => {
 										const selectedCount = Object.entries(selectedFacets)
 											.filter(([field]) => facetForField(field) === facet)
 											.reduce((sum, [, values]) => sum + values.length, 0);

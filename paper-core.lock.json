@@ -17,7 +17,7 @@
 		"src/lib/saleor/raw.ts": "45e3d30eabf2cca7f726571e3ac5b04c01b68f06319028944ad2dbf5dc4005cd",
 		"src/lib/storefront/AGENTS.md": "0801d7f64a44b6469dd8d7c353c882db19e77dcf4e01bb06c8dc6b2c5d93016e",
 		"src/lib/storefront/contract/gallery.ts": "38e03e4d2844fa299330811fb7d6cf0260cd222fc58af3311513ec898d0cc701",
-		"src/lib/storefront/contract/listing.ts": "5db2c0403d79b93e1e6a8a6e8d72edc9322a144c9e42932b82518c88d0a9cd25",
+		"src/lib/storefront/contract/listing.ts": "4a5aafcf6d96e7535155e1d6e6f76f6d8c164558792abe8bd51f9e088fe38900",
 		"src/lib/storefront/contract/product.ts": "a842b65c6cedaa4a6dbecbf1b213da3c411e6baf8dfb031b6299050a6746401f",
 		"src/lib/storefront/contract/version.ts": "88020263209f89b26b592ce46c6ff6948096eebdf539bccdfb6725718cf22aae",
 		"src/lib/storefront/mappers/gallery-images.ts": "ffc2e05b9699ee41d88755e805498ae54377dfaa61e0bba8e42a90558e365f4f",

@@ -18,7 +18,7 @@ async function searchBoxConfig(channel: string, locale: string): Promise<SearchB
 		// Filters and sort orders belong to listings: keep them out of the page
 		return {
 			searchHost: settings.searchHost,
-			language: { ...language, products: { ...language.products, facets: [], sorts: [] } },
+			language: { ...language, products: { ...language.products, facets: [], sorts: [], attributes: [] } },
 			fractionDigits: settings.channels[channel]!.fractionDigits,
 		};
 	} catch (error) {

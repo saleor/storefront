@@ -54,12 +54,13 @@ const SETTINGS: SaleorSearchSettings = {
 			fractionDigits: 2,
 			languages: {
 				en: {
-					indexes: { products: "en_products", categories: "en_categories" },
+					indexes: { products: "en_products", categories: "en_categories", collections: "en_collections" },
 					products: {
 						query_by: "productName",
 						group_by: "productId",
 						facets: [
 							{ field: "categories.lvl0", label: "Category", display: "hierarchy" },
+							{ field: "collections", label: "Collection", display: "list" },
 							{ field: "inStock", label: "In stock", display: "boolean" },
 							{ field: "price", label: "Price", display: "range", valueType: "money" },
 							{
@@ -93,6 +94,13 @@ const SETTINGS: SaleorSearchSettings = {
 const calls: Array<{ collection: string; params: Params }> = [];
 
 const FACET_COUNTS = [
+	{
+		field_name: "collections",
+		counts: [
+			{ value: "Summer Picks", count: 4 },
+			{ value: "Empty", count: 1 },
+		],
+	},
 	{
 		field_name: "texts.color",
 		counts: [
@@ -147,6 +155,12 @@ const CATEGORIES = [
 	category("c-polo", "polo-shirts-2", "Polo shirts", ["Apparel", "Shirts"]),
 ];
 
+/** The collections index; `empty` has no products yet. */
+const COLLECTIONS = [
+	{ id: "c-summer==", slug: "summer-picks", collectionName: "Summer Picks" },
+	{ id: "c-empty", slug: "empty", collectionName: "Empty" },
+];
+
 /** Stub engine: every search pages through CATALOG. */
 function stubClient(): Client {
 	return {
@@ -154,6 +168,18 @@ function stubClient(): Client {
 			documents: () => ({
 				search: async (params: Params) => {
 					calls.push({ collection, params });
+					if (collection === "en_collections") {
+						const found = COLLECTIONS.filter(
+							(doc) => !params.filter_by || params.filter_by === `slug:=\`${doc.slug}\``,
+						);
+						return { found: found.length, hits: found.map((document) => ({ document })) };
+					}
+					// An empty collection has no position field to sort by, as the engine says
+					if (params.sort_by?.startsWith("collectionPositions.c-empty")) {
+						throw new Error(
+							"Could not find a field named `collectionPositions.c-empty` in the schema for sorting.",
+						);
+					}
 					const perPage = params.per_page ?? 10;
 					const start = ((params.page ?? 1) - 1) * perPage;
 					const requested = new Set(params.facet_by?.split(","));
@@ -213,6 +239,7 @@ describe("saleor-search listing provider", () => {
 			"categories.lvl0",
 			"categories.lvl1",
 			"categories.lvl2",
+			"collections",
 			"inStock",
 			"price",
 			"dates.release-date",
@@ -222,6 +249,7 @@ describe("saleor-search listing provider", () => {
 		]);
 		expect(result?.facets.map(({ id, label, control }) => ({ id, label, control }))).toEqual([
 			{ id: "categories", label: "Category", control: "tree" },
+			{ id: "collections", label: "Collection", control: "chip" },
 			{ id: "inStock", label: "In stock", control: "boolean" },
 			{ id: "price", label: "Price", control: "range" },
 			{ id: "dates.release-date", label: "Release Date", control: "range" },
@@ -296,23 +324,40 @@ describe("saleor-search listing provider", () => {
 		expect(values?.[2]).not.toHaveProperty("image");
 	});
 
-	it("links every node of a category page's tree to its category page, the page itself current", async () => {
+	it("pins a category page's category: a chip that leaves for all products, not a filter", async () => {
 		const result = await provider.load({ ...query, surface: { kind: "category", slug: "t-shirts" } });
-		const tree = result?.facets[0];
-		expect(tree?.values.map(({ value, selected, href }) => ({ value, selected, href }))).toEqual([
-			{ value: "Apparel", selected: false, href: "/en/default-channel/categories/apparel" },
-			{ value: "Apparel > Shirts", selected: false, href: "/en/default-channel/categories/shirts" },
-			{
-				value: "Apparel > Shirts > T-shirts",
-				selected: true,
-				href: "/en/default-channel/categories/t-shirts",
-			},
-			{
-				value: "Apparel > Shirts > Polo shirts",
-				selected: false,
-				href: "/en/default-channel/categories/polo-shirts-2",
-			},
-		]);
+		const tree = result?.facets.find((facet) => facet.id === "categories");
+		expect(tree?.pinned).toEqual({
+			value: "Apparel > Shirts > T-shirts",
+			href: "/en/default-channel/products",
+		});
+		expect(tree?.values.some((value) => value.selected)).toBe(false);
+		expect(result?.facets.filter((facet) => facet.pinned)).toHaveLength(1);
+	});
+
+	it("lists a collection in the merchant's order, or the shopper's sort, inside the collection", async () => {
+		calls.length = 0;
+		const surface = { kind: "collection", slug: "summer-picks" } as const;
+		const result = await provider.load({ ...query, surface, selections: { inStock: ["true"] } });
+		expect(productSearch()?.filter_by).toBe("collectionIds:=[`c-summer==`] && inStock:=[true]");
+		expect(productSearch()?.sort_by).toBe("collectionPositions.c-summer==:asc");
+		expect(result?.sorts).toEqual(["price_desc", "name"]);
+		// The page's collection is a chip that leaves for all products, not a filter
+		expect(result?.facets.find((facet) => facet.id === "collections")?.pinned).toEqual({
+			value: "Summer Picks",
+			href: "/en/default-channel/products",
+		});
+
+		await provider.load({ ...query, surface, sort: "price_desc" });
+		expect(productSearch()?.filter_by).toBe("collectionIds:=[`c-summer==`]");
+		expect(productSearch()?.sort_by).toBe("price:desc");
+	});
+
+	it("shows an empty collection as empty and an unknown one as not found", async () => {
+		const empty = await provider.load({ ...query, surface: { kind: "collection", slug: "empty" } });
+		expect(empty?.items).toEqual([]);
+		expect(empty?.total).toEqual({ value: 0, exact: true });
+		expect(await provider.load({ ...query, surface: { kind: "collection", slug: "nope" } })).toBeNull();
 	});
 
 	it("serves all products without a query-only sort", async () => {

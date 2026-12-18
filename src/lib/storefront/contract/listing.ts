@@ -116,11 +116,6 @@ export type FacetValueView = {
 	field?: string;
 	/** `tree` only. `value` of the parent node; absent on a root. */
 	parent?: string;
-	/**
-	 * `tree` only. Toggling navigates here instead of changing the selection: the value is
-	 * fixed by the page (a category page and its ancestors).
-	 */
-	href?: string;
 };
 
 export type FacetView = {
@@ -135,6 +130,11 @@ export type FacetView = {
 	 * The selection is one value, `<min>..<max>`, either side optional.
 	 */
 	bounds?: { min: string; max: string };
+	/**
+	 * Fixed by the page to `value` (a category or collection page). Not offered as a filter:
+	 * it shows as a chip, and removing that chip leaves for `href` (all products).
+	 */
+	pinned?: { value: string; href: string };
 };
 
 export type CursorPageInfo = {
