@@ -30,10 +30,7 @@ type IntegratedPaymentProvider =
 	| { type: "dummy"; gateway: PaymentGatewayLike; submitMode: PaymentSubmitMode };
 
 /** Which payment integration handles the current checkout. */
-export type ResolvedPaymentProvider =
-	| IntegratedPaymentProvider
-	| { type: "none" }
-	| { type: "dummy_missing" };
+export type ResolvedPaymentProvider = IntegratedPaymentProvider | { type: "none" };
 
 export type TransactionInitializePayload =
 	| {

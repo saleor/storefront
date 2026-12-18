@@ -69,6 +69,12 @@ describe("resolvePaymentProvider", () => {
 		});
 	});
 
+	it("returns none when Stripe is installed but its storefront flag is off", () => {
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS", "false");
+		expect(resolvePaymentProvider([{ id: "saleor.app.payment.stripe" }])).toEqual({ type: "none" });
+	});
+
 	it("returns none for an empty gateway list", () => {
 		expect(resolvePaymentProvider([])).toEqual({ type: "none" });
 	});
@@ -111,6 +117,5 @@ describe("canSubmitPayment", () => {
 			}),
 		).toBe(false);
 		expect(canSubmitPayment({ type: "none" })).toBe(false);
-		expect(canSubmitPayment({ type: "dummy_missing" })).toBe(false);
 	});
 });

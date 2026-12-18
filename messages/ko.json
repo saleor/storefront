@@ -611,8 +611,6 @@
 		"gateways": {
 			"noneTitle": "결제 게이트웨이가 설정되지 않았습니다",
 			"noneBody": "결제를 받으려면 Saleor 대시보드에서 결제 앱을 설치하세요 (테스트용 Saleor Dummy Payment 또는 프로덕션용 Stripe/Adyen 등).",
-			"dummyMissingTitle": "이 결제에서는 테스트 결제를 사용할 수 없습니다",
-			"dummyMissingBody": "테스트 결제 앱이 설치되어 있지만 이 결제에서는 사용할 수 없습니다. Saleor 대시보드에서 앱이 활성화되어 있는지, 웹훅이 정상적으로 전달되는지, 결제 통화가 지원되는지(호스팅 앱은 USD) 확인해주세요.",
 			"noGatewayConfigured": "결제 게이트웨이가 설정되지 않았습니다. 고객 지원에 문의하거나 Saleor에서 결제 앱을 설정해주세요.",
 			"stripeUseCardForm": "Stripe 결제는 카드 양식을 통해 처리됩니다. 위의 Stripe 결제 섹션에서 결제를 완료해주세요.",
 			"paymentFailed": "결제 실패",

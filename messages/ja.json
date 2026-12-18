@@ -620,8 +620,6 @@
 		"gateways": {
 			"noneTitle": "決済ゲートウェイが設定されていません",
 			"noneBody": "支払いを受け付けるには、Saleorダッシュボードから決済アプリ（テスト用のSaleor Dummy Payment、または本番用のStripe/Adyenなど）をインストールしてください。",
-			"dummyMissingTitle": "このチェックアウトでダミー決済を利用できません",
-			"dummyMissingBody": "Dummy Payment Appはインストールされていますが、このチェックアウトでは利用できません。Saleorダッシュボードでアプリが有効か、Webhookが正常か、チェックアウト通貨が対応しているか（ホスト型アプリはUSD）を確認してください。",
 			"noGatewayConfigured": "決済ゲートウェイが設定されていません。サポートに連絡するか、Saleorで決済アプリを設定してください。",
 			"stripeUseCardForm": "Stripe決済はカードフォームで処理されます。上のStripe支払いセクションでお支払いを完了してください。",
 			"paymentFailed": "支払いに失敗しました",

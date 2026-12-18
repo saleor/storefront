@@ -623,8 +623,6 @@
 		"gateways": {
 			"noneTitle": "Kein Zahlungsgateway konfiguriert",
 			"noneBody": "Um Zahlungen anzunehmen, installieren Sie eine Zahlungs-App (z. B. Saleor Dummy Payment zum Testen oder Stripe/Adyen für den Produktivbetrieb) im Saleor Dashboard.",
-			"dummyMissingTitle": "Dummy Payment in diesem Checkout nicht verfügbar",
-			"dummyMissingBody": "Die Dummy Payment App ist installiert, aber für diesen Checkout nicht verfügbar. Prüfen Sie im Saleor Dashboard, ob die App aktiv ist, Webhooks erfolgreich zugestellt werden und die Checkout-Währung unterstützt wird (USD für die gehostete App).",
 			"noGatewayConfigured": "Kein Zahlungsgateway konfiguriert. Bitte kontaktieren Sie den Support oder konfigurieren Sie eine Zahlungs-App in Saleor.",
 			"stripeUseCardForm": "Die Stripe-Zahlung erfolgt über das Kartenformular. Schließen Sie die Zahlung im Stripe-Bereich oben ab.",
 			"paymentFailed": "Zahlung fehlgeschlagen",

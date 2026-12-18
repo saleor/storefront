@@ -1,8 +1,3 @@
-import {
-	findDummyGateway,
-	isDummyGateway,
-	isDummyPaymentAllowed,
-} from "@/checkout/lib/payment/providers/dummy";
 import { findEnabledIntegratedGateway } from "./integrated-gateways";
 import { type PaymentGatewayLike, type ResolvedPaymentProvider } from "./types";
 
@@ -21,12 +16,8 @@ export function resolvePaymentProvider(
 		};
 	}
 
-	// In production, ignore dummy even if Saleor exposes it on the checkout.
-	const dummyGateway = findDummyGateway(list);
-	const effectiveList =
-		dummyGateway && !isDummyPaymentAllowed() ? list.filter((gateway) => !isDummyGateway(gateway)) : list;
-
-	return effectiveList.length === 0 ? { type: "none" } : { type: "dummy_missing" };
+	// Apps disabled for this environment (dummy in production, Stripe without its flag) count as absent.
+	return { type: "none" };
 }
 
 /** Client-driven gateways render their own Pay button (e.g. Stripe Elements). */

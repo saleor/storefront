@@ -1,8 +1,6 @@
 export type CheckoutGatewayMessages = {
-	dummyMissingBody: string;
 	noneTitle: string;
 	noneBody: string;
-	dummyMissingTitle: string;
 	noGatewayConfigured: string;
 	stripeUseCardForm: string;
 	paymentFailed: string;
@@ -12,10 +10,8 @@ export type CheckoutGatewayMessages = {
 };
 
 type GatewayMessageKey =
-	| "dummyMissingBody"
 	| "noneTitle"
 	| "noneBody"
-	| "dummyMissingTitle"
 	| "noGatewayConfigured"
 	| "stripeUseCardForm"
 	| "paymentFailed"
@@ -28,10 +24,8 @@ type GatewayTranslator = (key: GatewayMessageKey, values?: Record<string, string
 /** Builds gateway copy from `checkout.gateways` — shared by client hooks and server actions. */
 export function buildCheckoutGatewayMessages(t: GatewayTranslator): CheckoutGatewayMessages {
 	return {
-		dummyMissingBody: t("dummyMissingBody"),
 		noneTitle: t("noneTitle"),
 		noneBody: t("noneBody"),
-		dummyMissingTitle: t("dummyMissingTitle"),
 		noGatewayConfigured: t("noGatewayConfigured"),
 		stripeUseCardForm: t("stripeUseCardForm"),
 		paymentFailed: t("paymentFailed"),

@@ -31,7 +31,5 @@ export async function executePayment(
 				error: messages.noGatewayConfigured,
 				errorKey: "payment",
 			};
-		case "dummy_missing":
-			return { ok: false, error: messages.dummyMissingBody, errorKey: "payment" };
 	}
 }

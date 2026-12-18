@@ -623,8 +623,6 @@
 		"gateways": {
 			"noneTitle": "Maksuyhdyskäytävää ei ole määritetty",
 			"noneBody": "Hyväksyäksesi maksuja, asenna maksusovellus (esim. Saleor Dummy Payment testaukseen tai Stripe/Adyen tuotantoon) Saleor-hallintapaneelista.",
-			"dummyMissingTitle": "Dummy Payment ei ole saatavilla tällä kassalla",
-			"dummyMissingBody": "Dummy Payment -sovellus on asennettu, mutta se ei ole saatavilla tälle kassalle. Tarkista Saleor-hallintapaneelista, että sovellus on aktiivinen, webhookit toimitetaan onnistuneesti ja kassan valuuttaa tuetaan (USD hostatulle sovellukselle).",
 			"noGatewayConfigured": "Maksuyhdyskäytävää ei ole määritetty. Ota yhteyttä tukeen tai määritä maksusovellus Saleorissa.",
 			"stripeUseCardForm": "Stripe-maksu suoritetaan korttilomakkeella. Viimeistele maksu yllä olevassa Stripe-osiossa.",
 			"paymentFailed": "Maksu epäonnistui",

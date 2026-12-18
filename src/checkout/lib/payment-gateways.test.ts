@@ -10,10 +10,8 @@ import { buildCheckoutGatewayMessages } from "./payment/gateway-messages";
 
 const gatewayMessages = buildCheckoutGatewayMessages((key) => {
 	const templates: Record<string, string> = {
-		dummyMissingBody: "Dummy missing",
 		noneTitle: "None",
 		noneBody: "None body",
-		dummyMissingTitle: "Dummy missing title",
 		noGatewayConfigured: "No payment gateway configured.",
 		stripeUseCardForm: "Use card form",
 		paymentFailed: "Payment failed",
