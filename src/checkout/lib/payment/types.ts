@@ -3,7 +3,7 @@ export type PaymentGatewayLike = {
 	id: string;
 	name?: string | null;
 	data?: unknown;
-	errors?: ReadonlyArray<{ message?: string | null }> | null;
+	errors?: ReadonlyArray<{ message?: string | null; code?: string | null }> | null;
 };
 
 export type PaymentSubmitMode = "client" | "server";

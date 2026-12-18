@@ -14,6 +14,10 @@ export type PaymentGatewaysState =
 /**
  * Asks only the integrated payment apps (listing them keeps an unrelated slow app subscribed to
  * PAYMENT_GATEWAY_INITIALIZE_SESSION from delaying the step). Never throws.
+ *
+ * Saleor answers every listed id; an app that is not installed comes back as a NOT_FOUND
+ * placeholder. Those are dropped so a missing Stripe never shadows an installed Dummy app,
+ * and no installed app resolves to `none`.
  */
 export async function discoverPaymentGateways(
 	checkoutId: string,
@@ -25,7 +29,12 @@ export async function discoverPaymentGateways(
 			paymentGateways: INTEGRATED_GATEWAY_IDS.map((id) => ({ id })),
 		});
 		return result.ok
-			? { status: "ready", gateways: result.data.gatewayConfigs ?? [] }
+			? {
+					status: "ready",
+					gateways: (result.data.gatewayConfigs ?? []).filter(
+						(gateway) => !gateway.errors?.some((error) => error.code === "NOT_FOUND"),
+					),
+				}
 			: { status: "error", message: result.error };
 	} catch (error) {
 		console.error("paymentGatewayInitialize failed:", error);

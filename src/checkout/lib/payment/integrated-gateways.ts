@@ -41,7 +41,7 @@ export const INTEGRATED_GATEWAYS: readonly IntegratedGatewayDefinition[] = [
 	},
 ];
 
-/** The only apps `paymentGatewayInitialize` asks, so Saleor never returns an app the storefront can't handle. */
+/** The only apps `paymentGatewayInitialize` asks. Saleor answers each id; uninstalled ones come back as NOT_FOUND. */
 export const INTEGRATED_GATEWAY_IDS: readonly string[] = INTEGRATED_GATEWAYS.flatMap(
 	(definition) => definition.ids,
 );
