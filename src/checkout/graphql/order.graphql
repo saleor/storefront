@@ -116,7 +116,7 @@ fragment OrderFragment on Order {
 	totalBalance {
 		...Money
 	}
-	totalCaptured {
+	totalCharged {
 		...Money
 	}
 	fulfillments {

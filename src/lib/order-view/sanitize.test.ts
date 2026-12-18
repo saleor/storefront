@@ -15,7 +15,7 @@ const order = {
 	chargeStatus: "FULLY_CHARGED",
 	authorizeStatus: "FULLY_AUTHORIZED",
 	totalBalance: { amount: 0, currency: "EUR" },
-	totalCaptured: { amount: 10, currency: "EUR" },
+	totalCharged: { amount: 10, currency: "EUR" },
 	total: { gross: { amount: 10, currency: "EUR" } },
 };
 
@@ -30,7 +30,7 @@ describe("sanitizeOrderForClient", () => {
 		expect(publicOrder.fulfillments).toEqual([]);
 		expect(publicOrder.isPaid).toBeNull();
 		expect(publicOrder.chargeStatus).toBeNull();
-		expect(publicOrder.totalCaptured).toBeNull();
+		expect(publicOrder.totalCharged).toBeNull();
 		expect(publicOrder.total).toEqual(order.total);
 		expect(publicOrder.number).toBe("1042");
 	});

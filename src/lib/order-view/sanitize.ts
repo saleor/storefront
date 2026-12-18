@@ -11,7 +11,7 @@ type OrderViewSanitizable = {
 	chargeStatus?: unknown;
 	authorizeStatus?: unknown;
 	totalBalance?: unknown;
-	totalCaptured?: unknown;
+	totalCharged?: unknown;
 };
 
 /**
@@ -32,7 +32,7 @@ export function sanitizeOrderForClient<T extends OrderViewSanitizable>(order: T,
 			chargeStatus: null,
 			authorizeStatus: null,
 			totalBalance: null,
-			totalCaptured: null,
+			totalCharged: null,
 		};
 	}
 
