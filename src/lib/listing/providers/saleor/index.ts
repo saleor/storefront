@@ -194,7 +194,6 @@ export function createSaleorListingProvider(
 					...(slug ? { slug } : {}),
 					channel: query.channel,
 					sortBy: saleorSort(query),
-					...(constraints.filter ? { filter: constraints.filter } : {}),
 					...(constraints.where ? { where: constraints.where } : {}),
 					...(search ? { search } : {}),
 					...graphqlLanguageCodeVariables(query.locale),

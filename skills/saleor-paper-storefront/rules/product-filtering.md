@@ -7,21 +7,21 @@ description: PLP filtering/sorting — server-side categories/price/sort plus at
 
 Product list filtering and sorting. Attribute facets (colors/sizes/…) are **server-side** via Saleor; the PLP variant sample is only for card swatches and option-list hints.
 
-> **Source**: [Saleor API - ProductFilterInput](https://docs.saleor.io/api-reference/products/inputs/product-filter-input) / `ProductWhereInput`  
+> **Source**: [Saleor API - ProductWhereInput](https://docs.saleor.io/api-reference/products/inputs/product-where-input)  
 > **High-cardinality context**: [`product-high-cardinality.md`](product-high-cardinality.md)
 
 ## Filter Architecture
 
-| Filter          | Processing     | Mechanism                                                                |
-| --------------- | -------------- | ------------------------------------------------------------------------ |
-| **Categories**  | ✅ Server-side | `ProductFilterInput.categories` (IDs) or `where.category` when facets on |
-| **Price**       | ✅ Server-side | `filter.price` or `where.price.range`                                    |
-| **Sort**        | ✅ Server-side | `ProductOrder` (search "relevance" = `RANK`)                             |
-| **Search text** | ✅ Server-side | Top-level `search` argument — combines with `where`                      |
-| **Colors**      | ✅ Server-side | Facet config → `where` OR across `color` / `colour` value slugs          |
-| **Sizes**       | ✅ Server-side | Facet config → `where` OR across `size` / `shoe-size` / `clothing-size`  |
+| Filter          | Processing     | Mechanism                                                               |
+| --------------- | -------------- | ----------------------------------------------------------------------- |
+| **Categories**  | ✅ Server-side | `where.category.oneOf` (IDs, includes subcategories)                    |
+| **Price**       | ✅ Server-side | `where.price.range`                                                     |
+| **Sort**        | ✅ Server-side | `ProductOrder` (search "relevance" = `RANK`)                            |
+| **Search text** | ✅ Server-side | Top-level `search` argument — combines with `where`                     |
+| **Colors**      | ✅ Server-side | Facet config → `where` OR across `color` / `colour` value slugs         |
+| **Sizes**       | ✅ Server-side | Facet config → `where` OR across `size` / `shoe-size` / `clothing-size` |
 
-Saleor allows **only one** of `filter` or `where` per products query. When any attribute facet is selected, Paper puts the whole constraint set into `where` so aliases can OR correctly.
+Paper puts every constraint into `where`. The `filter` argument on `products` is deprecated in Saleor 3.23, and `where` is the only input that can OR attribute aliases.
 
 Search text is the top-level `search` argument, not `filter.search`. It combines with `where`, so the search surface uses the same constraints (and the same alias OR) as category grids. "Relevance" sorts by `RANK`, which Saleor allows only together with search text.
 
@@ -47,15 +47,15 @@ export const PLP_FACETS = [
 
 ## Key Files
 
-| File                                              | Purpose                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------ |
-| `src/config/facets.ts`                            | Facet ids, URL params, per-provider `source`                 |
-| `src/lib/listing/providers/saleor/constraints.ts` | `buildProductListingConstraints` (Saleor `filter` / `where`) |
-| `src/lib/listing/load.ts`                         | `loadListingView` — codec, cache policy, active provider     |
-| `src/config/listing-providers.ts`                 | Which provider serves each surface                           |
-| `src/app/api/listing/route.ts`                    | Public listing JSON (pages stay params-only)                 |
-| `src/ui/components/plp/filter-bar.tsx`            | Filter UI                                                    |
-| `src/ui/components/plp/use-listing-query.ts`      | Canonical grid vs `GET /api/listing`                         |
+| File                                              | Purpose                                                  |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| `src/config/facets.ts`                            | Facet ids, URL params, per-provider `source`             |
+| `src/lib/listing/providers/saleor/constraints.ts` | `buildProductListingConstraints` (Saleor `where`)        |
+| `src/lib/listing/load.ts`                         | `loadListingView` — codec, cache policy, active provider |
+| `src/config/listing-providers.ts`                 | Which provider serves each surface                       |
+| `src/app/api/listing/route.ts`                    | Public listing JSON (pages stay params-only)             |
+| `src/ui/components/plp/filter-bar.tsx`            | Filter UI                                                |
+| `src/ui/components/plp/use-listing-query.ts`      | Canonical grid vs `GET /api/listing`                     |
 
 ## Building listing constraints
 
@@ -65,21 +65,21 @@ Only the Saleor listing provider (`src/lib/listing/providers/saleor/`) builds Sa
 // Inside src/lib/listing/providers/saleor/
 import { buildProductListingConstraints } from "./constraints";
 
-const { filter, where } = buildProductListingConstraints({
+const { where } = buildProductListingConstraints({
 	priceRange,
 	categoryIds, // resolved from slugs with resolveCategorySlugsToIds
 	facets: query.selections,
 });
 
-// Exactly one of filter / where is set. Search text rides in the top-level `search` argument.
+// `where` is undefined when nothing is selected. Search text rides in the top-level `search` argument.
 const result = await liveQuery(ProductListPaginatedDocument, {
-	variables: { channel, first, sortBy, filter, where, ...(search ? { search } : {}) },
+	variables: { channel, first, sortBy, where, ...(search ? { search } : {}) },
 });
 ```
 
 A cacheable first page goes through `cachedQuery` with the listing profile instead. The provider gets that decision from core; it does not make it.
 
-`buildFilterVariables` remains for **category/price only** — do not hang attribute facets on it (single-slug `filter.attributes` cannot OR `shoe-size`).
+Do not reintroduce the deprecated `filter` argument. Its single-slug `filter.attributes` cannot OR `shoe-size`.
 
 ## Client UX (not client matching)
 
@@ -120,6 +120,6 @@ import { STATIC_PRICE_RANGES } from "@/config/facets";
 ❌ **Don't hide selected filters** — always show so users can deselect  
 ❌ **Don't treat the PLP variant sample as filter truth** — sample is for swatches/hints  
 ❌ **Don't filter only `size` when sneakers use `shoe-size`** — configure aliases  
-❌ **Don't pass both `filter` and `where`** — Saleor rejects the combination  
+❌ **Don't use the deprecated `filter` argument on `products`** — use `where`  
 ❌ **Don't put search text in `filter.search`** — the top-level `search` argument combines with `where`, so facet aliases still OR  
 ❌ **Don't sort relevance by `RATING`** — it is deprecated and is not relevance; use `RANK` with search text

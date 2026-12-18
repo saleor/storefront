@@ -7,7 +7,6 @@ query ProductListByCategoryProducts(
 	$last: Int
 	$before: String
 	$sortBy: ProductOrder
-	$filter: ProductFilterInput
 	$where: ProductWhereInput
 ) {
 	category(slug: $slug) {
@@ -18,7 +17,6 @@ query ProductListByCategoryProducts(
 			before: $before
 			channel: $channel
 			sortBy: $sortBy
-			filter: $filter
 			where: $where
 		) {
 			edges {

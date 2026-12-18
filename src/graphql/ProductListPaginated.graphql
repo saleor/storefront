@@ -6,7 +6,6 @@ query ProductListPaginated(
 	$channel: String!
 	$languageCode: LanguageCodeEnum!
 	$sortBy: ProductOrder
-	$filter: ProductFilterInput
 	$where: ProductWhereInput
 	$search: String
 ) {
@@ -17,7 +16,6 @@ query ProductListPaginated(
 		before: $before
 		channel: $channel
 		sortBy: $sortBy
-		filter: $filter
 		where: $where
 		search: $search
 	) {
