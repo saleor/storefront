@@ -378,8 +378,8 @@ query addressValidationRules($countryCode: CountryCode!) {
 	}
 }
 
-mutation checkoutAddPromoCode($checkoutId: ID, $promoCode: String!, $languageCode: LanguageCodeEnum!) {
-	checkoutAddPromoCode(checkoutId: $checkoutId, promoCode: $promoCode) {
+mutation checkoutAddPromoCode($checkoutId: ID!, $promoCode: String!, $languageCode: LanguageCodeEnum!) {
+	checkoutAddPromoCode(id: $checkoutId, promoCode: $promoCode) {
 		errors {
 			...CheckoutErrorFragment
 		}
@@ -390,12 +390,12 @@ mutation checkoutAddPromoCode($checkoutId: ID, $promoCode: String!, $languageCod
 }
 
 mutation checkoutRemovePromoCode(
-	$checkoutId: ID
+	$checkoutId: ID!
 	$promoCode: String
 	$promoCodeId: ID
 	$languageCode: LanguageCodeEnum!
 ) {
-	checkoutRemovePromoCode(checkoutId: $checkoutId, promoCode: $promoCode, promoCodeId: $promoCodeId) {
+	checkoutRemovePromoCode(id: $checkoutId, promoCode: $promoCode, promoCodeId: $promoCodeId) {
 		errors {
 			...CheckoutErrorFragment
 		}
