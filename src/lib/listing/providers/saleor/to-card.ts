@@ -12,13 +12,19 @@ import { pickTranslatedName, pickTranslatedSlug } from "@/lib/saleor-translation
 import { isBestseller } from "@/lib/catalog/product-flags";
 import { buildSaleorSrcSet } from "@/lib/images";
 import type { ProductCardView } from "@/lib/storefront/contract/listing";
+import { splitVariantAttributes, type SaleorVariantAttribute } from "@/lib/variant-attributes";
 
-type ListVariantNode = NonNullable<
-	NonNullable<ProductListItemFragment["productVariants"]>["edges"][number]
->["node"];
+type SampleVariant = NonNullable<ProductListItemFragment["productVariants"]>["edges"][number]["node"];
 
-function listVariantNodes(product: ProductListItemFragment): ListVariantNode[] {
-	return product.productVariants?.edges.map((edge) => edge.node) ?? [];
+/** The per-slug facet lookups in ProductListItem.graphql, one per PLP_FACETS attribute slug. */
+export const PLP_FACET_ATTRIBUTE_FIELDS = ["color", "colour", "size", "shoeSize", "clothingSize"] as const;
+
+/** Selection attributes (color, size) of the capped variant sample. */
+function sampleSelectionAttributes(product: ProductListItemFragment): SaleorVariantAttribute[] {
+	return (product.productVariants?.edges ?? []).flatMap(({ node }: { node: SampleVariant }) => {
+		const assigned = PLP_FACET_ATTRIBUTE_FIELDS.flatMap((field) => node[field] ?? []);
+		return splitVariantAttributes(assigned, product.productType).selectionAttributes;
+	});
 }
 
 function attributeValueSlug(value: { name?: string | null; slug?: string | null }): string {
@@ -28,35 +34,29 @@ function attributeValueSlug(value: { name?: string | null; slug?: string | null 
 	return name ? normalizeFacetValueSlug(name) : "";
 }
 
-function extractColorsFromVariants(
-	variants: ListVariantNode[],
-): { name: string; slug: string; hex: string }[] {
+function extractColors(attributes: SaleorVariantAttribute[]): { name: string; slug: string; hex: string }[] {
 	const colorSet = new Map<string, { name: string; hex: string }>();
-	variants.forEach((variant) => {
-		variant.selectionAttributes?.forEach((attr) => {
-			if (!isColorAttribute(attr.attribute?.slug ?? "")) return;
-			attr.values?.forEach((value) => {
-				const slug = attributeValueSlug(value);
-				const colorName = value.name;
-				if (!slug || !colorName || colorSet.has(slug)) return;
-				colorSet.set(slug, { name: colorName, hex: getColorHex(value) ?? "#6b7280" });
-			});
+	attributes.forEach((attr) => {
+		if (!isColorAttribute(attr.attribute.slug ?? "")) return;
+		attr.values.forEach((value) => {
+			const slug = attributeValueSlug(value);
+			const colorName = value.name;
+			if (!slug || !colorName || colorSet.has(slug)) return;
+			colorSet.set(slug, { name: colorName, hex: getColorHex(value) ?? "#6b7280" });
 		});
 	});
 	return Array.from(colorSet.entries()).map(([slug, { name, hex }]) => ({ name, slug, hex }));
 }
 
-function extractSizesFromVariants(variants: ListVariantNode[]): { name: string; slug: string }[] {
+function extractSizes(attributes: SaleorVariantAttribute[]): { name: string; slug: string }[] {
 	const sizeSet = new Map<string, string>();
-	variants.forEach((variant) => {
-		variant.selectionAttributes?.forEach((attr) => {
-			if (!isSizeAttribute(attr.attribute?.slug ?? "")) return;
-			attr.values?.forEach((value) => {
-				const slug = attributeValueSlug(value);
-				const name = value.name;
-				if (!slug || !name || sizeSet.has(slug)) return;
-				sizeSet.set(slug, name);
-			});
+	attributes.forEach((attr) => {
+		if (!isSizeAttribute(attr.attribute.slug ?? "")) return;
+		attr.values.forEach((value) => {
+			const slug = attributeValueSlug(value);
+			const name = value.name;
+			if (!slug || !name || sizeSet.has(slug)) return;
+			sizeSet.set(slug, name);
 		});
 	});
 	return sortByOptionLabel(Array.from(sizeSet.entries()).map(([slug, name]) => ({ name, slug })));
@@ -82,8 +82,8 @@ export function toProductCardData(
 		isSale && hasDiscount(startAmount, undiscountedStartAmount)
 			? calculateDiscountPercent(startAmount, undiscountedStartAmount)
 			: null;
-	const variantSample = listVariantNodes(product);
-	const variantSampleSize = variantSample.length;
+	const variantSampleSize = product.productVariants?.edges.length ?? 0;
+	const selectionAttributes = sampleSelectionAttributes(product);
 	const variantTotalCount = product.productVariants?.totalCount ?? variantSampleSize;
 	const productName = pickTranslatedName(product);
 	const categoryName = product.category ? pickTranslatedName(product.category) : null;
@@ -110,8 +110,8 @@ export function toProductCardData(
 		href: buildStorefrontPath(locale, channel, `/products/${pickTranslatedSlug(product)}`),
 		badge: isSale ? "Sale" : null,
 		isBestseller: isBestseller(product),
-		colors: extractColorsFromVariants(variantSample),
-		sizes: extractSizesFromVariants(variantSample),
+		colors: extractColors(selectionAttributes),
+		sizes: extractSizes(selectionAttributes),
 		category: product.category
 			? {
 					id: product.category.id,

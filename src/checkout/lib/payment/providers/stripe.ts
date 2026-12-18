@@ -15,11 +15,6 @@ export type StripeGatewayConfigData = {
 	stripePublishableKey?: string;
 };
 
-export type StripeGatewayConfig = {
-	id: string;
-	data?: StripeGatewayConfigData | null;
-};
-
 export function isStripeGateway(gatewayId: string): boolean {
 	return gatewayId === STRIPE_GATEWAY_ID;
 }

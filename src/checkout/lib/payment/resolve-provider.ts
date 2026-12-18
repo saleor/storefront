@@ -1,20 +1,7 @@
-import {
-	findDummyGateway,
-	isDummyGateway,
-	isDummyPaymentAllowed,
-} from "@/checkout/lib/payment/providers/dummy";
-import {
-	isIgnorableGateway,
-	findEnabledIntegratedGateway,
-	hasUnsupportedPaymentGateway,
-} from "./integrated-gateways";
+import { findEnabledIntegratedGateway } from "./integrated-gateways";
 import { type PaymentGatewayLike, type ResolvedPaymentProvider } from "./types";
 
-function hasSubstantiveGateway(gateways: ReadonlyArray<PaymentGatewayLike>): boolean {
-	return gateways.some((gateway) => !isIgnorableGateway(gateway));
-}
-
-/** Picks the payment integration for checkout.availablePaymentGateways. */
+/** Picks the payment integration from the payment apps `paymentGatewayInitialize` returned. */
 export function resolvePaymentProvider(
 	gateways: ReadonlyArray<PaymentGatewayLike> | null | undefined,
 ): ResolvedPaymentProvider {
@@ -29,18 +16,8 @@ export function resolvePaymentProvider(
 		};
 	}
 
-	// In production, ignore dummy even if Saleor exposes it on the checkout.
-	const dummyGateway = findDummyGateway(list);
-	const effectiveList =
-		dummyGateway && !isDummyPaymentAllowed() ? list.filter((gateway) => !isDummyGateway(gateway)) : list;
-
-	if (!hasSubstantiveGateway(effectiveList)) {
-		return { type: "none" };
-	}
-	if (hasUnsupportedPaymentGateway(effectiveList)) {
-		return { type: "unsupported", gateways: effectiveList };
-	}
-	return { type: "dummy_missing" };
+	// Apps disabled for this environment (dummy in production, Stripe without its flag) count as absent.
+	return { type: "none" };
 }
 
 /** Client-driven gateways render their own Pay button (e.g. Stripe Elements). */

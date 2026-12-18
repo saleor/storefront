@@ -2,10 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { canSubmitPayment, resolvePaymentProvider, usesClientPaymentSubmit } from "./resolve-provider";
 
 describe("resolvePaymentProvider", () => {
-	const dummyAndGiftCard = [
-		{ id: "saleor.io.dummy-payment-app", name: "Dummy Payment App" },
-		{ id: "saleor.io.gift-card-payment-gateway", name: "Gift Card Payment Gateway" },
-	];
+	const dummyOnly = [{ id: "saleor.io.dummy-payment-app" }];
 
 	afterEach(() => {
 		vi.unstubAllEnvs();
@@ -13,9 +10,9 @@ describe("resolvePaymentProvider", () => {
 
 	it("returns dummy when dummy gateway is present in development", () => {
 		vi.stubEnv("NODE_ENV", "development");
-		expect(resolvePaymentProvider(dummyAndGiftCard)).toEqual({
+		expect(resolvePaymentProvider(dummyOnly)).toEqual({
 			type: "dummy",
-			gateway: dummyAndGiftCard[0],
+			gateway: dummyOnly[0],
 			submitMode: "server",
 		});
 	});
@@ -23,9 +20,9 @@ describe("resolvePaymentProvider", () => {
 	it("returns dummy in production when NEXT_PUBLIC_ALLOW_DUMMY_PAYMENT is set", () => {
 		vi.stubEnv("NODE_ENV", "production");
 		vi.stubEnv("NEXT_PUBLIC_ALLOW_DUMMY_PAYMENT", "true");
-		expect(resolvePaymentProvider(dummyAndGiftCard)).toEqual({
+		expect(resolvePaymentProvider(dummyOnly)).toEqual({
 			type: "dummy",
-			gateway: dummyAndGiftCard[0],
+			gateway: dummyOnly[0],
 			submitMode: "server",
 		});
 	});
@@ -33,9 +30,9 @@ describe("resolvePaymentProvider", () => {
 	it("returns dummy in production when ALLOW_DUMMY_PAYMENT is set", () => {
 		vi.stubEnv("NODE_ENV", "production");
 		vi.stubEnv("ALLOW_DUMMY_PAYMENT", "true");
-		expect(resolvePaymentProvider(dummyAndGiftCard)).toEqual({
+		expect(resolvePaymentProvider(dummyOnly)).toEqual({
 			type: "dummy",
-			gateway: dummyAndGiftCard[0],
+			gateway: dummyOnly[0],
 			submitMode: "server",
 		});
 	});
@@ -45,17 +42,6 @@ describe("resolvePaymentProvider", () => {
 		expect(
 			resolvePaymentProvider([{ id: "saleor.io.dummy-payment-app", name: "Dummy Payment App" }]),
 		).toEqual({ type: "none" });
-	});
-
-	it("ignores dummy and surfaces real gateways in production", () => {
-		vi.stubEnv("NODE_ENV", "production");
-		const stripe = { id: "saleor.app.payment.stripe", name: "Stripe" };
-		expect(
-			resolvePaymentProvider([{ id: "saleor.io.dummy-payment-app", name: "Dummy Payment App" }, stripe]),
-		).toEqual({
-			type: "unsupported",
-			gateways: [stripe],
-		});
 	});
 
 	it("prefers stripe over dummy when stripe is enabled", () => {
@@ -83,24 +69,14 @@ describe("resolvePaymentProvider", () => {
 		});
 	});
 
+	it("returns none when Stripe is installed but its storefront flag is off", () => {
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("NEXT_PUBLIC_ENABLE_STRIPE_PAYMENTS", "false");
+		expect(resolvePaymentProvider([{ id: "saleor.app.payment.stripe" }])).toEqual({ type: "none" });
+	});
+
 	it("returns none for an empty gateway list", () => {
 		expect(resolvePaymentProvider([])).toEqual({ type: "none" });
-	});
-
-	it("returns unsupported when only production gateways are available", () => {
-		const gateways = [{ id: "saleor.app.payment.stripe", name: "Stripe" }];
-		expect(resolvePaymentProvider(gateways)).toEqual({
-			type: "unsupported",
-			gateways,
-		});
-	});
-
-	it("returns none when gift card is the only gateway", () => {
-		expect(
-			resolvePaymentProvider([
-				{ id: "saleor.io.gift-card-payment-gateway", name: "Gift Card Payment Gateway" },
-			]),
-		).toEqual({ type: "none" });
 	});
 });
 
@@ -141,7 +117,5 @@ describe("canSubmitPayment", () => {
 			}),
 		).toBe(false);
 		expect(canSubmitPayment({ type: "none" })).toBe(false);
-		expect(canSubmitPayment({ type: "dummy_missing" })).toBe(false);
-		expect(canSubmitPayment({ type: "unsupported", gateways: [] })).toBe(false);
 	});
 });

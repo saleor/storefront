@@ -2,8 +2,9 @@ import type { CheckoutFindQuery } from "@/gql/graphql";
 import { pickTranslatedName } from "@/lib/saleor-translations";
 import {
 	getAttributeValueDisplayName,
+	splitVariantAttributes,
 	type SaleorVariantAttribute,
-} from "@/ui/components/pdp/variant-selection/utils";
+} from "@/lib/variant-attributes";
 
 type CheckoutFindResult = NonNullable<CheckoutFindQuery["checkout"]>;
 type CheckoutLine = CheckoutFindResult["lines"][number];
@@ -17,7 +18,7 @@ type CartDrawerAttribute = {
 	};
 	values: Array<{
 		name?: string | null;
-		value?: string | null;
+		hexColor?: string | null;
 		file?: { url?: string | null } | null;
 	}>;
 };
@@ -44,15 +45,17 @@ function mapAttributesForCartDrawer(attributes: SaleorVariantAttribute[]): CartD
 		},
 		values: attr.values.map((value) => ({
 			name: getAttributeValueDisplayName(value),
-			value: value.value,
+			hexColor: value.hexColor,
 			file: value.file,
 		})),
 	}));
 }
 
 function translateCartVariant(variant: CheckoutVariant): CartCheckoutLine["variant"] {
-	const selectionAttributes = (variant.selectionAttributes ?? []) as SaleorVariantAttribute[];
-	const nonSelectionAttributes = (variant.nonSelectionAttributes ?? []) as SaleorVariantAttribute[];
+	const { selectionAttributes, nonSelectionAttributes } = splitVariantAttributes(
+		variant.assignedAttributes,
+		variant.product.productType,
+	);
 
 	return {
 		...variant,

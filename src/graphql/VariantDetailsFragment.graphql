@@ -7,47 +7,8 @@ fragment VariantDetails on ProductVariant {
 	translation(languageCode: $languageCode) {
 		name
 	}
-	selectionAttributes: attributes(variantSelection: VARIANT_SELECTION) {
-		values {
-			name
-			slug
-			value
-			translation(languageCode: $languageCode) {
-				name
-			}
-			file {
-				url
-			}
-		}
-		attribute {
-			name
-			slug
-			inputType
-			translation(languageCode: $languageCode) {
-				name
-			}
-		}
-	}
-	nonSelectionAttributes: attributes(variantSelection: NOT_VARIANT_SELECTION) {
-		values {
-			name
-			slug
-			value
-			translation(languageCode: $languageCode) {
-				name
-			}
-			file {
-				url
-			}
-		}
-		attribute {
-			name
-			slug
-			inputType
-			translation(languageCode: $languageCode) {
-				name
-			}
-		}
+	assignedAttributes(limit: 10) {
+		...VariantAssignedAttribute
 	}
 	media {
 		# Main-stage srcset stays in sync with PDP_GALLERY_RUNGS (512/1024/2048).

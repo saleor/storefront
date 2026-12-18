@@ -15,6 +15,11 @@ import { getLocaleDefinition } from "@/config/locale";
 import { localeConfig } from "@/config/locale";
 import { contactFieldAttributes } from "@/checkout/lib/consts/input-attributes";
 import { pickTranslatedName } from "@/lib/saleor-translations";
+import {
+	getAttributeValueDisplayName,
+	toVariantAttribute,
+	type AssignedVariantAttribute,
+} from "@/lib/variant-attributes";
 
 // ============================================================================
 // Types
@@ -57,20 +62,13 @@ interface OrderSummaryProps {
 // ============================================================================
 
 function translatedAttributeLabels(
-	attributes:
-		| ReadonlyArray<{
-				values: ReadonlyArray<{ name?: string | null; translation?: { name?: string | null } | null }>;
-		  }>
-		| null
-		| undefined,
+	attributes: readonly AssignedVariantAttribute[] | null | undefined,
 ): string[] {
 	return (
 		attributes
 			?.map((attr) => {
-				const value = attr.values[0];
-				if (!value) return null;
-				const label = pickTranslatedName({ name: value.name ?? "", translation: value.translation });
-				return label || null;
+				const value = toVariantAttribute(attr).values[0];
+				return value ? getAttributeValueDisplayName(value) || null : null;
 			})
 			.filter((name): name is string => Boolean(name)) ?? []
 	);
@@ -118,7 +116,7 @@ function extractCheckoutData(checkout: CheckoutFragment): OrderSummaryData {
 			id: line.id,
 			quantity: line.quantity,
 			name: checkoutLineDisplayName(line),
-			attributes: translatedAttributeLabels(line.variant?.attributes),
+			attributes: translatedAttributeLabels(line.variant?.assignedAttributes),
 			imageUrl: image?.url,
 			imageAlt: image?.alt,
 			totalAmount: line.totalPrice?.gross?.amount || 0,
@@ -143,14 +141,14 @@ function extractOrderData(order: OrderFragment): OrderSummaryData {
 			id: line.id,
 			quantity: line.quantity,
 			name: orderLineDisplayName(line),
-			attributes: translatedAttributeLabels(line.variant?.attributes),
+			attributes: translatedAttributeLabels(line.variant?.assignedAttributes),
 			imageUrl: line.thumbnail?.url,
 			imageAlt: line.thumbnail?.alt,
 			totalAmount: line.totalPrice?.gross?.amount || 0,
 		};
 	});
 
-	const discount = order.discounts?.reduce((sum, d) => sum + (d.amount?.amount || 0), 0) || 0;
+	const discount = order.discounts?.reduce((sum, d) => sum + (d.total?.amount || 0), 0) || 0;
 
 	return {
 		lines,

@@ -1,13 +1,13 @@
 /**
  * Saleor listing constraints.
  *
- * Saleor allows only one of `filter` or `where`. Attribute facets use `where`
- * so aliases (`size` | `shoe-size`) can OR. Search text is the top-level
- * `products(search:)` argument, which combines with either, so every surface
- * (search included) uses the same constraints.
+ * Every constraint goes into `where` (`filter` is deprecated). Attribute
+ * facets OR across aliases (`size` | `shoe-size`). Search text is the
+ * top-level `products(search:)` argument, so every surface (search included)
+ * uses the same constraints.
  */
 
-import type { ProductFilterInput, ProductOrder, ProductWhereInput } from "@/gql/graphql";
+import type { ProductOrder, ProductWhereInput } from "@/gql/graphql";
 import { OrderDirection, ProductOrderField } from "@/gql/graphql";
 import { PLP_FACETS, normalizeFacetValueSlug, parseFacetParam, type PlpFacetConfig } from "@/config/facets";
 
@@ -16,7 +16,6 @@ export type AttributeFacetSelections = {
 };
 
 export type ProductListingConstraints = {
-	filter?: ProductFilterInput;
 	where?: ProductWhereInput;
 };
 
@@ -50,10 +49,6 @@ function facetAttributeSlugs(facet: PlpFacetConfig): string[] {
 	return [...facet.source.saleor.attributes];
 }
 
-function hasSelectedFacets(facets: AttributeFacetSelections): boolean {
-	return PLP_FACETS.some((facet) => (facets[facet.param]?.length ?? 0) > 0);
-}
-
 export function buildAttributeWhereInput(facets: AttributeFacetSelections): ProductWhereInput | undefined {
 	const facetClauses: ProductWhereInput[] = [];
 	for (const facet of PLP_FACETS) {
@@ -73,10 +68,7 @@ export function buildAttributeWhereInput(facets: AttributeFacetSelections): Prod
 	return { AND: facetClauses };
 }
 
-function buildWhereConstraints(
-	params: ListingFilterParams,
-	facets: AttributeFacetSelections,
-): ProductWhereInput {
+function buildWhereConstraints(params: ListingFilterParams): ProductWhereInput | undefined {
 	const clauses: ProductWhereInput[] = [];
 	if (params.categoryIds?.length) {
 		clauses.push({ category: { oneOf: params.categoryIds } });
@@ -87,40 +79,16 @@ function buildWhereConstraints(
 			price: { range: { gte, ...(lte !== undefined ? { lte } : {}) } },
 		});
 	}
-	const attributeWhere = buildAttributeWhereInput(facets);
+	const attributeWhere = buildAttributeWhereInput(resolveFacetSelections(params));
 	if (attributeWhere) clauses.push(attributeWhere);
-	if (clauses.length === 1) return clauses[0]!;
+	if (clauses.length === 0) return undefined;
+	if (clauses.length === 1) return clauses[0];
 	return { AND: clauses };
 }
 
-export function buildFilterVariables(params: {
-	priceRange?: string | null;
-	categoryIds?: string[];
-}): ProductFilterInput | undefined {
-	const filter: ProductFilterInput = {};
-	let hasFilter = false;
-	if (params.categoryIds?.length) {
-		filter.categories = params.categoryIds;
-		hasFilter = true;
-	}
-	if (params.priceRange) {
-		const { gte, lte } = parsePriceRange(params.priceRange);
-		filter.price = { gte, ...(lte !== undefined ? { lte } : {}) };
-		hasFilter = true;
-	}
-	return hasFilter ? filter : undefined;
-}
-
 export function buildProductListingConstraints(params: ListingFilterParams): ProductListingConstraints {
-	const facets = resolveFacetSelections(params);
-	if (hasSelectedFacets(facets)) {
-		return { where: buildWhereConstraints(params, facets) };
-	}
-	const filter = buildFilterVariables({
-		priceRange: params.priceRange,
-		categoryIds: params.categoryIds,
-	});
-	return filter ? { filter } : {};
+	const where = buildWhereConstraints(params);
+	return where ? { where } : {};
 }
 
 export function buildSortVariables(sort: string | undefined): ProductOrder | undefined {

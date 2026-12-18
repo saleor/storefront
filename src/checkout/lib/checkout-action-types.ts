@@ -33,7 +33,7 @@ export type PaymentGatewayInitializePayload = {
 	gatewayConfigs?: ReadonlyArray<{
 		id: string;
 		data?: unknown;
-		errors?: ReadonlyArray<{ message?: string | null }> | null;
+		errors?: ReadonlyArray<{ message?: string | null; code?: string | null }> | null;
 	}> | null;
 };
 

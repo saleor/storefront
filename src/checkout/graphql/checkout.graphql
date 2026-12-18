@@ -25,16 +25,6 @@ fragment ValidationRulesFragment on AddressValidationData {
 	}
 }
 
-fragment PaymentGatewayFragment on PaymentGateway {
-	id
-	name
-	currencies
-	config {
-		field
-		value
-	}
-}
-
 fragment CheckoutFragment on Checkout {
 	id
 	email
@@ -63,9 +53,6 @@ fragment CheckoutFragment on Checkout {
 	authorizeStatus
 	chargeStatus
 	isShippingRequired
-	availablePaymentGateways {
-		...PaymentGatewayFragment
-	}
 	delivery {
 		id
 		shippingMethod {
@@ -136,15 +123,8 @@ fragment CheckoutLineFragment on CheckoutLine {
 		...Money
 	}
 	variant {
-		attributes(variantSelection: ALL) {
-			values {
-				name
-				dateTime
-				boolean
-				translation(languageCode: $languageCode) {
-					name
-				}
-			}
+		assignedAttributes(limit: 20) {
+			...LineAssignedAttribute
 		}
 		id
 		name
@@ -378,8 +358,8 @@ query addressValidationRules($countryCode: CountryCode!) {
 	}
 }
 
-mutation checkoutAddPromoCode($checkoutId: ID, $promoCode: String!, $languageCode: LanguageCodeEnum!) {
-	checkoutAddPromoCode(checkoutId: $checkoutId, promoCode: $promoCode) {
+mutation checkoutAddPromoCode($checkoutId: ID!, $promoCode: String!, $languageCode: LanguageCodeEnum!) {
+	checkoutAddPromoCode(id: $checkoutId, promoCode: $promoCode) {
 		errors {
 			...CheckoutErrorFragment
 		}
@@ -390,12 +370,12 @@ mutation checkoutAddPromoCode($checkoutId: ID, $promoCode: String!, $languageCod
 }
 
 mutation checkoutRemovePromoCode(
-	$checkoutId: ID
+	$checkoutId: ID!
 	$promoCode: String
 	$promoCodeId: ID
 	$languageCode: LanguageCodeEnum!
 ) {
-	checkoutRemovePromoCode(checkoutId: $checkoutId, promoCode: $promoCode, promoCodeId: $promoCodeId) {
+	checkoutRemovePromoCode(id: $checkoutId, promoCode: $promoCode, promoCodeId: $promoCodeId) {
 		errors {
 			...CheckoutErrorFragment
 		}
@@ -444,6 +424,108 @@ mutation deliveryOptionsCalculate($id: ID!) {
 			field
 			message
 			code
+		}
+	}
+}
+
+# Line labels ("Black / M") via the typed `assignedAttributes` API (`ProductVariant.attributes` is
+# deprecated in Saleor 3.23). Aliases match the storefront's VariantAssignedAttribute fragment so
+# `toVariantAttribute` in src/lib/variant-attributes.ts reads both.
+fragment LineAssignedAttribute on AssignedAttribute {
+	attribute {
+		name
+	}
+	... on AssignedSingleChoiceAttribute {
+		choice: value {
+			name
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedMultiChoiceAttribute {
+		choices: value(limit: 5) {
+			name
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedSwatchAttribute {
+		swatch: value {
+			name
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedNumericAttribute {
+		numeric: value
+	}
+	... on AssignedBooleanAttribute {
+		boolean: value
+	}
+	... on AssignedPlainTextAttribute {
+		plainText: value
+		plainTextTranslation: translation(languageCode: $languageCode)
+	}
+	... on AssignedDateAttribute {
+		date: value
+	}
+	... on AssignedDateTimeAttribute {
+		dateTime: value
+	}
+	... on AssignedTextAttribute {
+		richText: value
+		richTextTranslation: translation(languageCode: $languageCode)
+	}
+	... on AssignedFileAttribute {
+		fileValue: value {
+			url
+		}
+	}
+	... on AssignedSinglePageReferenceAttribute {
+		ref: value {
+			name: title
+		}
+	}
+	... on AssignedSingleProductReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleProductVariantReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleCategoryReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleCollectionReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedMultiPageReferenceAttribute {
+		refs: value(limit: 5) {
+			name: title
+		}
+	}
+	... on AssignedMultiProductReferenceAttribute {
+		refs: value(limit: 5) {
+			name
+		}
+	}
+	... on AssignedMultiProductVariantReferenceAttribute {
+		refs: value(limit: 5) {
+			name
+		}
+	}
+	... on AssignedMultiCategoryReferenceAttribute {
+		refs: value(limit: 5) {
+			name
+		}
+	}
+	... on AssignedMultiCollectionReferenceAttribute {
+		refs: value(limit: 5) {
+			name
 		}
 	}
 }

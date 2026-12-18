@@ -1,0 +1,116 @@
+# Variant attribute values via the typed `assignedAttributes` API (`ProductVariant.attributes` is
+# deprecated in Saleor 3.23). Every implementation names its `value` differently, so each one gets
+# an alias. `toVariantAttribute` in src/lib/variant-attributes.ts turns this into one internal shape.
+# Saleor multiplies every list `limit` (default 100) into the query cost (cap 50000), and the PDP loads
+# up to 200 variants: the PDP passes `assignedAttributes(limit: 10)` (cart/checkout lines: 20)
+# and multi-values stop at 5. Re-measure the cost before raising any of these.
+fragment VariantAssignedAttribute on AssignedAttribute {
+	attribute {
+		name
+		slug
+		inputType
+		translation(languageCode: $languageCode) {
+			name
+		}
+	}
+	... on AssignedSingleChoiceAttribute {
+		choice: value {
+			name
+			slug
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedMultiChoiceAttribute {
+		choices: value(limit: 5) {
+			name
+			slug
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedSwatchAttribute {
+		swatch: value {
+			name
+			slug
+			hexColor
+			file {
+				url
+			}
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedNumericAttribute {
+		numeric: value
+	}
+	... on AssignedBooleanAttribute {
+		boolean: value
+	}
+	... on AssignedPlainTextAttribute {
+		plainText: value
+		plainTextTranslation: translation(languageCode: $languageCode)
+	}
+	... on AssignedDateAttribute {
+		date: value
+	}
+	... on AssignedDateTimeAttribute {
+		dateTime: value
+	}
+	... on AssignedTextAttribute {
+		richText: value
+		richTextTranslation: translation(languageCode: $languageCode)
+	}
+	... on AssignedFileAttribute {
+		fileValue: value {
+			url
+		}
+	}
+	... on AssignedSinglePageReferenceAttribute {
+		ref: value {
+			name: title
+		}
+	}
+	... on AssignedSingleProductReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleProductVariantReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleCategoryReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedSingleCollectionReferenceAttribute {
+		ref: value {
+			name
+		}
+	}
+	... on AssignedMultiPageReferenceAttribute {
+		refs: value(limit: 5) {
+			name: title
+		}
+	}
+	... on AssignedMultiProductReferenceAttribute {
+		refs: value(limit: 5) {
+			name
+		}
+	}
+	... on AssignedMultiProductVariantReferenceAttribute {
+		refs: value(limit: 5) {
+			name
+		}
+	}
+	... on AssignedMultiCategoryReferenceAttribute {
+		refs: value(limit: 5) {
+			name
+		}
+	}
+	... on AssignedMultiCollectionReferenceAttribute {
+		refs: value(limit: 5) {
+			name
+		}
+	}
+}

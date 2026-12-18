@@ -1,7 +1,7 @@
 import { type PaymentGatewayLike } from "../types";
 
-/** Known Saleor Dummy Payment app IDs (legacy + current). */
-export const DUMMY_GATEWAY_IDS = ["saleor.io.dummy-payment-app", "mirumee.payments.dummy"] as const;
+/** Saleor Dummy Payment App identifier. */
+export const DUMMY_GATEWAY_IDS = ["saleor.io.dummy-payment-app"] as const;
 
 /** Shown when dummy payment is blocked (UI and server actions). */
 export const DUMMY_PAYMENT_NOT_ALLOWED_MESSAGE = "Test payment is not available in this environment.";
@@ -35,7 +35,7 @@ export function isDummyPaymentAllowed(): boolean {
  * even when callers bypass the checkout UI (e.g. direct server action invocation).
  */
 export function getDummyPaymentGuardError(gatewayId: string | null | undefined): string | null {
-	if (!gatewayId || !isDummyGateway({ id: gatewayId, name: "" })) {
+	if (!gatewayId || !isDummyGateway({ id: gatewayId })) {
 		return null;
 	}
 	if (isDummyPaymentAllowed()) {

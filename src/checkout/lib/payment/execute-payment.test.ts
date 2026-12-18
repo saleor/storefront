@@ -4,15 +4,10 @@ import { setCheckoutTransport, type CheckoutTransport } from "@/checkout/lib/che
 import { buildCheckoutGatewayMessages } from "@/checkout/lib/payment/gateway-messages";
 import { executePayment } from "./execute-payment";
 
-const gatewayMessages = buildCheckoutGatewayMessages((key, values) => {
+const gatewayMessages = buildCheckoutGatewayMessages((key) => {
 	const templates: Record<string, string> = {
-		unsupportedList: `Unsupported: ${values?.gateways ?? ""}`,
-		unsupportedEmpty: "No gateway",
-		dummyMissingBody: "Dummy missing",
 		noneTitle: "None",
 		noneBody: "None body",
-		unsupportedTitle: "Unsupported",
-		dummyMissingTitle: "Dummy missing title",
 		noGatewayConfigured: "No gateway configured",
 		stripeUseCardForm: "Use card form",
 		paymentFailed: "Payment failed",
@@ -110,18 +105,5 @@ describe("executePayment", () => {
 		expect(result).toEqual({ ok: true, orderId: "order-free", orderViewToken: "ov1.free.token" });
 		expect(initializeTransaction).not.toHaveBeenCalled();
 		expect(completeCheckout).toHaveBeenCalledWith("checkout-1");
-	});
-
-	it("returns error for unsupported provider", async () => {
-		const result = await executePayment(
-			{ type: "unsupported", gateways: [{ id: "stripe", name: "Stripe" }] },
-			{ checkoutId: "checkout-1", amount: 10 },
-			gatewayMessages,
-		);
-
-		expect(result.ok).toBe(false);
-		if (!result.ok) {
-			expect(result.error).toContain("Stripe");
-		}
 	});
 });

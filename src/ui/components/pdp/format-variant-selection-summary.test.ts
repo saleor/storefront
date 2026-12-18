@@ -23,7 +23,7 @@ describe("formatVariantSelectionSummary", () => {
 			selectionAttributes: [
 				{
 					attribute: { slug: "shoe-size", name: "Shoe size", inputType: null, translation: null },
-					values: [{ name: "43", slug: "43", value: "", translation: null, file: null }],
+					values: [{ name: "43", slug: "43", hexColor: "", translation: null, file: null }],
 				},
 				{
 					attribute: { slug: "color", name: "Color", inputType: null, translation: null },
@@ -31,8 +31,8 @@ describe("formatVariantSelectionSummary", () => {
 						{
 							name: "Pure blue",
 							slug: "pure-blue",
-							value: "#0000FF",
-							translation: { name: "Bleu pur" },
+							hexColor: "#0000FF",
+							translation: "Bleu pur",
 							file: null,
 						},
 					],

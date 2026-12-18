@@ -8,6 +8,7 @@ import {
 	executePayment,
 	resolvePaymentProvider,
 	updateCheckoutBilling,
+	type PaymentGatewayLike,
 	type ResolvedPaymentProvider,
 } from "@/checkout/lib/payment";
 import {
@@ -31,6 +32,8 @@ import { validateCheckoutFulfillment } from "@/checkout/lib/validate-checkout-fu
 
 type UseCheckoutPaymentParams = {
 	checkout: CheckoutFragment;
+	/** Payment apps from `usePaymentGateways`; null while discovery is loading or failed. */
+	gateways: ReadonlyArray<PaymentGatewayLike> | null;
 	billingData: BillingAddressData;
 	sameAsBilling: boolean;
 	hasShippingAddress: boolean;
@@ -41,6 +44,7 @@ type UseCheckoutPaymentParams = {
 
 export function useCheckoutPayment({
 	checkout,
+	gateways,
 	billingData,
 	sameAsBilling,
 	hasShippingAddress,
@@ -79,7 +83,7 @@ export function useCheckoutPayment({
 		setPriceChangeNotice(notice);
 	}, []);
 
-	const provider: ResolvedPaymentProvider = resolvePaymentProvider(checkout.availablePaymentGateways);
+	const provider: ResolvedPaymentProvider = resolvePaymentProvider(gateways);
 
 	const submit = useCallback(
 		async (event?: React.FormEvent) => {

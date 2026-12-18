@@ -1,0 +1,26 @@
+# Product-list variant sample: only what swatches and facet chips read. Facet attributes are
+# single-choice (dropdown) or swatch; numeric/boolean values have no value slug to filter on, and
+# multi-choice cannot drive variant selection, so those members are left out on purpose.
+fragment PlpVariantAttribute on AssignedAttribute {
+	attribute {
+		slug
+	}
+	... on AssignedSingleChoiceAttribute {
+		choice: value {
+			name
+			slug
+			translation(languageCode: $languageCode)
+		}
+	}
+	... on AssignedSwatchAttribute {
+		swatch: value {
+			name
+			slug
+			hexColor
+			file {
+				url
+			}
+			translation(languageCode: $languageCode)
+		}
+	}
+}

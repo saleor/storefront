@@ -623,11 +623,6 @@
 		"gateways": {
 			"noneTitle": "Ingen betalingsgateway konfigurert",
 			"noneBody": "For å ta imot betalinger, installer en betalingsapp (som Saleor Dummy Payment for testing, eller Stripe/Adyen for produksjon) fra Saleor Dashboard.",
-			"unsupportedTitle": "Betalingsgateway støttes ikke",
-			"unsupportedList": "Denne kassen støtter ikke de tilgjengelige betalingsgatewayene: {gateways}.",
-			"unsupportedEmpty": "Ingen støttet betalingsgateway er tilgjengelig for denne kassen.",
-			"dummyMissingTitle": "Dummy Payment er ikke tilgjengelig for denne kassen",
-			"dummyMissingBody": "Dummy Payment-appen er installert, men er ikke tilgjengelig for denne kassen. I Saleor Dashboard, sjekk at appen er aktiv, webhooks leveres, og kassevalutaen støttes (USD for den hostede appen).",
 			"noGatewayConfigured": "Ingen betalingsgateway konfigurert. Kontakt kundestøtte eller konfigurer en betalingsapp i Saleor.",
 			"stripeUseCardForm": "Stripe-betaling håndteres via kortskjemaet. Fullfør betalingen i Stripe-seksjonen over.",
 			"paymentFailed": "Betaling mislyktes",

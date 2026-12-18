@@ -623,11 +623,6 @@
 		"gateways": {
 			"noneTitle": "Brak skonfigurowanej bramki płatności",
 			"noneBody": "Aby przyjmować płatności, zainstaluj aplikację płatności (np. Saleor Dummy Payment do testów lub Stripe/Adyen do produkcji) w panelu Saleor.",
-			"unsupportedTitle": "Niewspierana bramka płatności",
-			"unsupportedList": "Ta kasa nie obsługuje dostępnych bramek płatności: {gateways}.",
-			"unsupportedEmpty": "Brak obsługiwanej bramki płatności dla tego zamówienia.",
-			"dummyMissingTitle": "Płatność testowa niedostępna w tej kasie",
-			"dummyMissingBody": "Aplikacja Dummy Payment jest zainstalowana, ale nie jest dostępna dla tej kasy. W panelu Saleor sprawdź, czy aplikacja jest aktywna, webhooki działają poprawnie, a waluta kasy jest obsługiwana (USD dla hostowanej aplikacji).",
 			"noGatewayConfigured": "Brak skonfigurowanej bramki płatności. Skontaktuj się z obsługą lub skonfiguruj aplikację płatności w Saleor.",
 			"stripeUseCardForm": "Płatność Stripe odbywa się przez formularz karty. Dokończ płatność w sekcji Stripe powyżej.",
 			"paymentFailed": "Płatność nie powiodła się",

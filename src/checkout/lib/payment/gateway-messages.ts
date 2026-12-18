@@ -1,15 +1,6 @@
-import { type PaymentGatewayFragment } from "@/checkout/graphql";
-
-type GatewayLike = Pick<PaymentGatewayFragment, "id" | "name">;
-
 export type CheckoutGatewayMessages = {
-	unsupportedList: (gateways: string) => string;
-	unsupportedEmpty: string;
-	dummyMissingBody: string;
 	noneTitle: string;
 	noneBody: string;
-	unsupportedTitle: string;
-	dummyMissingTitle: string;
 	noGatewayConfigured: string;
 	stripeUseCardForm: string;
 	paymentFailed: string;
@@ -19,13 +10,8 @@ export type CheckoutGatewayMessages = {
 };
 
 type GatewayMessageKey =
-	| "unsupportedList"
-	| "unsupportedEmpty"
-	| "dummyMissingBody"
 	| "noneTitle"
 	| "noneBody"
-	| "unsupportedTitle"
-	| "dummyMissingTitle"
 	| "noGatewayConfigured"
 	| "stripeUseCardForm"
 	| "paymentFailed"
@@ -38,13 +24,8 @@ type GatewayTranslator = (key: GatewayMessageKey, values?: Record<string, string
 /** Builds gateway copy from `checkout.gateways` — shared by client hooks and server actions. */
 export function buildCheckoutGatewayMessages(t: GatewayTranslator): CheckoutGatewayMessages {
 	return {
-		unsupportedList: (gateways) => t("unsupportedList", { gateways }),
-		unsupportedEmpty: t("unsupportedEmpty"),
-		dummyMissingBody: t("dummyMissingBody"),
 		noneTitle: t("noneTitle"),
 		noneBody: t("noneBody"),
-		unsupportedTitle: t("unsupportedTitle"),
-		dummyMissingTitle: t("dummyMissingTitle"),
 		noGatewayConfigured: t("noGatewayConfigured"),
 		stripeUseCardForm: t("stripeUseCardForm"),
 		paymentFailed: t("paymentFailed"),
@@ -52,19 +33,6 @@ export function buildCheckoutGatewayMessages(t: GatewayTranslator): CheckoutGate
 		paymentWebhookFailed: t("paymentWebhookFailed"),
 		paymentInitFailed: t("paymentInitFailed"),
 	};
-}
-
-export function formatGatewayList(gateways: ReadonlyArray<GatewayLike> | null | undefined): string {
-	return (gateways ?? []).map((gateway) => `${gateway.name ?? gateway.id} (${gateway.id})`).join(", ");
-}
-
-/** Shown when only unsupported production gateways are available on the checkout. */
-export function getUnsupportedGatewayMessage(
-	gateways: ReadonlyArray<GatewayLike> | null | undefined,
-	messages: CheckoutGatewayMessages,
-): string {
-	const listed = formatGatewayList(gateways);
-	return listed ? messages.unsupportedList(listed) : messages.unsupportedEmpty;
 }
 
 const FAILED_TRANSACTION_EVENT_TYPES = new Set([

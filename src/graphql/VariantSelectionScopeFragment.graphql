@@ -1,0 +1,9 @@
+# Which variant attributes pick a variant (color, size). `assignedAttributes` has no
+# `variantSelection` filter, so callers split a variant's attributes by these slugs.
+fragment VariantSelectionScope on ProductType {
+	assignedVariantAttributes(variantSelection: VARIANT_SELECTION) {
+		attribute {
+			slug
+		}
+	}
+}

@@ -12,6 +12,7 @@ import { type CheckoutFragment, type AddressFragment } from "@/checkout/graphql"
 import { useAvailableShippingCountries } from "@/checkout/hooks/use-available-shipping-countries";
 import { useUser } from "@/checkout/hooks/use-user";
 import { useCheckoutPayment } from "@/checkout/hooks/use-checkout-payment";
+import { usePaymentGateways } from "@/checkout/hooks/use-payment-gateways";
 import { MobileStickyAction } from "./mobile-sticky-action";
 import { useCheckoutStepNumber } from "@/checkout/hooks/use-checkout-steps";
 import { useTranslations } from "next-intl";
@@ -81,6 +82,7 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 	}));
 
 	const { error: returnError, clearError: clearReturnError } = useCheckoutPaymentReturnError();
+	const gatewaysState = usePaymentGateways(checkout.id);
 
 	const {
 		submit,
@@ -95,6 +97,7 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 		isCompletingOrder,
 	} = useCheckoutPayment({
 		checkout,
+		gateways: gatewaysState.status === "ready" ? gatewaysState.gateways : null,
 		billingData,
 		sameAsBilling,
 		hasShippingAddress,
@@ -175,8 +178,15 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 		return fieldErrors;
 	}, [errors]);
 
+	// The resolved app picks the layout (Stripe also completes free orders), so render nothing until it is known.
+	const awaitingGateways = gatewaysState.status === "loading";
+
 	const isDisabled =
-		isLoading || hasInvalidDelivery || Boolean(availabilityIssue) || (!canSubmit && !isFreeOrder);
+		isLoading ||
+		awaitingGateways ||
+		hasInvalidDelivery ||
+		Boolean(availabilityIssue) ||
+		(!canSubmit && !isFreeOrder);
 
 	const paymentContent = (
 		<>
@@ -220,63 +230,74 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 				</div>
 			)}
 
-			<PaymentGatewayAlerts gateways={checkout.availablePaymentGateways} />
-
-			{usesClientSubmit && !isFreeOrder ? (
-				<AuthorizedPaymentRecovery checkout={checkout} onError={handlePaymentError} />
+			{awaitingGateways ? (
+				<div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-6 text-sm text-muted-foreground">
+					<LoadingSpinner />
+					{tActions("loading")}
+				</div>
+			) : gatewaysState.status === "error" ? (
+				<PaymentError message={gatewaysState.message} />
+			) : gatewaysState.status === "ready" ? (
+				<PaymentGatewayAlerts provider={provider} />
 			) : null}
 
-			{usesClientSubmit ? (
-				<BillingAddressSection
-					billingAddress={checkout.billingAddress}
-					shippingAddress={shippingAddress}
-					userAddresses={authenticated ? (user?.addresses as AddressFragment[]) : undefined}
-					defaultBillingAddressId={user?.defaultBillingAddress?.id}
-					isShippingRequired={isShippingRequired}
-					errors={billingFieldErrors}
-					sectionError={errors.billing}
-					onChange={handleBillingDataChange}
-					onSameAsShippingChange={setSameAsBilling}
-					initialSameAsShipping={sameAsBilling}
-					disabled={isPaymentBusy}
-				/>
-			) : null}
+			{isFreeOrder ? null : <AuthorizedPaymentRecovery checkout={checkout} onError={handlePaymentError} />}
 
-			<PaymentError message={errors.payment || returnError || undefined} />
+			{awaitingGateways ? null : (
+				<>
+					{usesClientSubmit ? (
+						<BillingAddressSection
+							billingAddress={checkout.billingAddress}
+							shippingAddress={shippingAddress}
+							userAddresses={authenticated ? (user?.addresses as AddressFragment[]) : undefined}
+							defaultBillingAddressId={user?.defaultBillingAddress?.id}
+							isShippingRequired={isShippingRequired}
+							errors={billingFieldErrors}
+							sectionError={errors.billing}
+							onChange={handleBillingDataChange}
+							onSameAsShippingChange={setSameAsBilling}
+							initialSameAsShipping={sameAsBilling}
+							disabled={isPaymentBusy}
+						/>
+					) : null}
 
-			{shouldShowPaymentMethodArea(checkout) ? (
-				<PaymentMethodArea
-					provider={provider}
-					checkout={checkout}
-					billing={{
-						billingData,
-						sameAsBilling,
-						hasShippingAddress,
-						shippingAddress,
-						userAddresses: user?.addresses,
-						authenticated,
-					}}
-					onPaymentError={handlePaymentError}
-					onBillingErrors={setBillingErrors}
-					onPriceChangeNotice={setPriceChangeNotice}
-					onPaymentActivityChange={handlePaymentActivityChange}
-				/>
-			) : null}
+					<PaymentError message={errors.payment || returnError || undefined} />
 
-			{!usesClientSubmit ? (
-				<BillingAddressSection
-					billingAddress={checkout.billingAddress}
-					shippingAddress={shippingAddress}
-					userAddresses={authenticated ? (user?.addresses as AddressFragment[]) : undefined}
-					defaultBillingAddressId={user?.defaultBillingAddress?.id}
-					isShippingRequired={isShippingRequired}
-					errors={billingFieldErrors}
-					sectionError={errors.billing}
-					onChange={handleBillingDataChange}
-					onSameAsShippingChange={setSameAsBilling}
-					initialSameAsShipping={sameAsBilling}
-				/>
-			) : null}
+					{shouldShowPaymentMethodArea(checkout) ? (
+						<PaymentMethodArea
+							provider={provider}
+							checkout={checkout}
+							billing={{
+								billingData,
+								sameAsBilling,
+								hasShippingAddress,
+								shippingAddress,
+								userAddresses: user?.addresses,
+								authenticated,
+							}}
+							onPaymentError={handlePaymentError}
+							onBillingErrors={setBillingErrors}
+							onPriceChangeNotice={setPriceChangeNotice}
+							onPaymentActivityChange={handlePaymentActivityChange}
+						/>
+					) : null}
+
+					{!usesClientSubmit ? (
+						<BillingAddressSection
+							billingAddress={checkout.billingAddress}
+							shippingAddress={shippingAddress}
+							userAddresses={authenticated ? (user?.addresses as AddressFragment[]) : undefined}
+							defaultBillingAddressId={user?.defaultBillingAddress?.id}
+							isShippingRequired={isShippingRequired}
+							errors={billingFieldErrors}
+							sectionError={errors.billing}
+							onChange={handleBillingDataChange}
+							onSameAsShippingChange={setSameAsBilling}
+							initialSameAsShipping={sameAsBilling}
+						/>
+					) : null}
+				</>
+			)}
 
 			<div className="flex items-center justify-between">
 				<button
@@ -288,7 +309,7 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 					<ChevronLeft className="h-4 w-4" />
 					{isShippingRequired ? tActions("returnToShipping") : tActions("returnToInformation")}
 				</button>
-				{!usesClientSubmit ? (
+				{!usesClientSubmit && !awaitingGateways ? (
 					<div className="hidden flex-col items-end gap-3 md:flex">
 						<PaymentTrustSignals />
 						<Button type="submit" disabled={isDisabled} className="h-12 min-w-[200px] px-8">
@@ -305,7 +326,7 @@ export const PaymentStep: FC<PaymentStepProps> = ({
 				) : null}
 			</div>
 
-			{!usesClientSubmit ? (
+			{!usesClientSubmit && !awaitingGateways ? (
 				<MobileStickyAction
 					step={paymentStep}
 					isShippingRequired={isShippingRequired}

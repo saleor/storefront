@@ -1,7 +1,7 @@
 /**
  * Color utilities for the storefront.
  *
- * Saleor's "Swatch" attribute type stores color values in `value.value` as hex.
+ * Saleor's "Swatch" attribute type stores color values in `hexColor`.
  * For regular dropdown attributes, we fall back to mapping common color names.
  *
  * This utility is used consistently across:
@@ -85,7 +85,7 @@ export function normalizeHex(value: string): string {
 
 export type SaleorAttributeValue = {
 	name?: string | null;
-	value?: string | null;
+	hexColor?: string | null;
 	file?: { url?: string | null } | null;
 };
 
@@ -98,7 +98,7 @@ export type SwatchData = {
  * Get hex color from a Saleor attribute value.
  *
  * Priority:
- * 1. `value.value` if it's a valid hex (Swatch attributes)
+ * 1. `hexColor` if it's a valid hex (Swatch attributes)
  * 2. Color name lookup from `value.name`
  * 3. undefined if no match
  *
@@ -107,8 +107,8 @@ export type SwatchData = {
  */
 export function getColorHex(value: SaleorAttributeValue): string | undefined {
 	// Try hex value first (from Swatch attributes)
-	if (value.value && isValidHex(value.value)) {
-		return normalizeHex(value.value);
+	if (value.hexColor && isValidHex(value.hexColor)) {
+		return normalizeHex(value.hexColor);
 	}
 
 	// Fall back to color name lookup

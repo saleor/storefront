@@ -1,6 +1,10 @@
-import { type PaymentGatewayFragment } from "@/checkout/graphql";
-
-export type PaymentGatewayLike = Pick<PaymentGatewayFragment, "id" | "name">;
+/** A payment app on the checkout: one `paymentGatewayInitialize.gatewayConfigs` entry (id = app identifier). */
+export type PaymentGatewayLike = {
+	id: string;
+	name?: string | null;
+	data?: unknown;
+	errors?: ReadonlyArray<{ message?: string | null; code?: string | null }> | null;
+};
 
 export type PaymentSubmitMode = "client" | "server";
 
@@ -26,11 +30,7 @@ type IntegratedPaymentProvider =
 	| { type: "dummy"; gateway: PaymentGatewayLike; submitMode: PaymentSubmitMode };
 
 /** Which payment integration handles the current checkout. */
-export type ResolvedPaymentProvider =
-	| IntegratedPaymentProvider
-	| { type: "none" }
-	| { type: "unsupported"; gateways: ReadonlyArray<PaymentGatewayLike> }
-	| { type: "dummy_missing" };
+export type ResolvedPaymentProvider = IntegratedPaymentProvider | { type: "none" };
 
 export type TransactionInitializePayload =
 	| {

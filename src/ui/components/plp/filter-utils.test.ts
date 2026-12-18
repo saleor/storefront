@@ -11,7 +11,6 @@ import {
 	STATIC_PRICE_RANGES_WITH_COUNT,
 } from "./filter-utils";
 import {
-	buildFilterVariables,
 	buildProductListingConstraints,
 	buildSortVariables,
 } from "@/lib/listing/providers/saleor/constraints";
@@ -22,51 +21,54 @@ import {
 } from "./__fixtures__/products";
 
 // =============================================================================
-// buildFilterVariables
+// buildProductListingConstraints (always `where`)
 // =============================================================================
-describe("buildFilterVariables", () => {
-	it("returns undefined when no filters provided", () => {
-		expect(buildFilterVariables({})).toBeUndefined();
+describe("buildProductListingConstraints", () => {
+	it("returns no constraints when no filters provided", () => {
+		expect(buildProductListingConstraints({})).toEqual({});
 	});
 
-	it("builds category filter from IDs", () => {
-		const result = buildFilterVariables({ categoryIds: ["cat-1", "cat-2"] });
-		expect(result).toEqual({ categories: ["cat-1", "cat-2"] });
+	it("builds category constraint from IDs", () => {
+		const result = buildProductListingConstraints({ categoryIds: ["cat-1", "cat-2"] });
+		expect(result).toEqual({ where: { category: { oneOf: ["cat-1", "cat-2"] } } });
 	});
 
-	it("builds price range filter with min and max", () => {
-		const result = buildFilterVariables({ priceRange: "50-100" });
-		expect(result).toEqual({ price: { gte: 50, lte: 100 } });
+	it("builds price range with min and max", () => {
+		const result = buildProductListingConstraints({ priceRange: "50-100" });
+		expect(result).toEqual({ where: { price: { range: { gte: 50, lte: 100 } } } });
 	});
 
-	it("builds price range filter with min only (open-ended)", () => {
-		const result = buildFilterVariables({ priceRange: "200-" });
-		expect(result).toEqual({ price: { gte: 200 } });
+	it("builds price range with min only (open-ended)", () => {
+		const result = buildProductListingConstraints({ priceRange: "200-" });
+		expect(result).toEqual({ where: { price: { range: { gte: 200 } } } });
 	});
 
-	it("builds price range filter with 0 min", () => {
-		const result = buildFilterVariables({ priceRange: "0-50" });
-		expect(result).toEqual({ price: { gte: 0, lte: 50 } });
+	it("builds price range with 0 min", () => {
+		const result = buildProductListingConstraints({ priceRange: "0-50" });
+		expect(result).toEqual({ where: { price: { range: { gte: 0, lte: 50 } } } });
 	});
 
-	it("combines category and price filters", () => {
-		const result = buildFilterVariables({
+	it("ANDs category and price", () => {
+		const result = buildProductListingConstraints({
 			categoryIds: ["cat-1"],
 			priceRange: "50-100",
 		});
 		expect(result).toEqual({
-			categories: ["cat-1"],
-			price: { gte: 50, lte: 100 },
+			where: {
+				AND: [{ category: { oneOf: ["cat-1"] } }, { price: { range: { gte: 50, lte: 100 } } }],
+			},
 		});
 	});
 
+	it("ignores null priceRange and empty categoryIds", () => {
+		expect(buildProductListingConstraints({ priceRange: null, categoryIds: [] })).toEqual({});
+	});
+
 	it("builds attribute filters from color/size facet params via where OR", () => {
-		// buildFilterVariables no longer accepts facets — use listing constraints
 		const result = buildProductListingConstraints({
 			colors: "Black,white",
 			sizes: ["m", "L"],
 		});
-		expect(result.filter).toBeUndefined();
 		expect(result.where).toEqual({
 			AND: [
 				{
@@ -96,38 +98,8 @@ describe("buildFilterVariables", () => {
 		});
 	});
 
-	it("ignores null priceRange", () => {
-		const result = buildFilterVariables({ priceRange: null });
-		expect(result).toBeUndefined();
-	});
-
-	it("ignores empty categoryIds array", () => {
-		const result = buildFilterVariables({ categoryIds: [] });
-		expect(result).toBeUndefined();
-	});
-});
-
-// =============================================================================
-// buildProductListingConstraints (filter XOR where)
-// =============================================================================
-describe("buildProductListingConstraints", () => {
-	it("uses filter for price/categories without attribute facets", () => {
-		const result = buildProductListingConstraints({
-			categoryIds: ["cat-1"],
-			priceRange: "50-100",
-		});
-		expect(result).toEqual({
-			filter: {
-				categories: ["cat-1"],
-				price: { gte: 50, lte: 100 },
-			},
-		});
-		expect(result.where).toBeUndefined();
-	});
-
 	it("uses where with OR across size aliases (shoe-size)", () => {
 		const result = buildProductListingConstraints({ sizes: "43" });
-		expect(result.filter).toBeUndefined();
 		expect(result.where).toEqual({
 			OR: [
 				{ attributes: [{ slug: "size", values: ["43"] }] },
@@ -142,7 +114,6 @@ describe("buildProductListingConstraints", () => {
 			priceRange: "0-200",
 			sizes: ["43"],
 		});
-		expect(result.filter).toBeUndefined();
 		expect(result.where).toEqual({
 			AND: [
 				{ price: { range: { gte: 0, lte: 200 } } },

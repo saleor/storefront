@@ -17,15 +17,8 @@ fragment OrderLineFragment on OrderLine {
 				name
 			}
 		}
-		attributes(variantSelection: ALL) {
-			values {
-				name
-				dateTime
-				boolean
-				translation(languageCode: $languageCode) {
-					name
-				}
-			}
+		assignedAttributes(limit: 20) {
+			...LineAssignedAttribute
 		}
 	}
 	totalPrice {
@@ -77,7 +70,7 @@ fragment OrderFragment on Order {
 	discounts {
 		type
 		name
-		amount {
+		total {
 			...Money
 		}
 	}
@@ -116,7 +109,7 @@ fragment OrderFragment on Order {
 	totalBalance {
 		...Money
 	}
-	totalCaptured {
+	totalCharged {
 		...Money
 	}
 	fulfillments {
