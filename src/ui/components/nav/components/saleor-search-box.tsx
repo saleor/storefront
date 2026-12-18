@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback } from "react";
-import { saleorSearchClient, searchEverything, type SearchBoxConfig } from "@/lib/saleor-search";
+import {
+	productPrices,
+	saleorSearchClient,
+	searchEverything,
+	type SearchBoxConfig,
+} from "@/lib/saleor-search";
 import { SearchSuggestions, type Suggestions } from "./search-suggestions";
 
 /** The header search box on Saleor Search: the browser queries the engine with the search-only key. */
@@ -19,8 +24,7 @@ export function SaleorSearchBox({
 					slug: product.slug,
 					name: product.productName ?? "",
 					image: product.media?.[0]?.url,
-					price: product.minPrice ?? product.price,
-					priceStop: product.maxPrice,
+					...productPrices(product, config.fractionDigits),
 					currency: product.currency,
 				})),
 				categories: found.categories.flatMap((category) =>

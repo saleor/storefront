@@ -19,6 +19,7 @@ async function searchBoxConfig(channel: string, locale: string): Promise<SearchB
 		return {
 			searchHost: settings.searchHost,
 			language: { ...language, products: { ...language.products, facets: [], sorts: [] } },
+			fractionDigits: settings.channels[channel]!.fractionDigits,
 		};
 	} catch (error) {
 		console.warn("[search] settings unavailable, search box without suggestions", error);

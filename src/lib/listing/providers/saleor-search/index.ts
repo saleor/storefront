@@ -9,6 +9,8 @@ import {
 	entityPath,
 	filterValue,
 	languageSettings,
+	productPrices,
+	toMinorUnits,
 	type CategoryDoc,
 	type ProductDoc,
 	type SaleorSearchSettings,
@@ -74,20 +76,33 @@ type FacetCount = {
 
 const DAY_SECONDS = 86400;
 
-/** A range side as the engine compares it. A `YYYY-MM-DD` date is Unix seconds; a max covers its whole day. */
-function rangeBound(value: string | undefined, side: "min" | "max", facet: SearchFacet): number | null {
+/**
+ * A range side as the engine compares it. A `YYYY-MM-DD` date is Unix seconds; a max covers its
+ * whole day. Money is typed in the currency's units and compared in minor units.
+ */
+function rangeBound(
+	value: string | undefined,
+	side: "min" | "max",
+	facet: SearchFacet,
+	fractionDigits: number,
+): number | null {
 	if (!value) return null;
 	if (facet.valueType === "date") {
 		const ms = Date.parse(`${value}T00:00:00Z`);
 		return Number.isFinite(ms) ? ms / 1000 + (side === "max" ? DAY_SECONDS - 1 : 0) : null;
 	}
 	const number = Number(value);
-	return Number.isFinite(number) ? number : null;
+	if (!Number.isFinite(number)) return null;
+	return facet.valueType === "money" ? toMinorUnits(number, fractionDigits) : number;
 }
 
-function rangeFilter(facet: SearchFacet, range: { min?: string; max?: string }): string | null {
-	const min = rangeBound(range.min, "min", facet);
-	const max = rangeBound(range.max, "max", facet);
+function rangeFilter(
+	facet: SearchFacet,
+	range: { min?: string; max?: string },
+	fractionDigits: number,
+): string | null {
+	const min = rangeBound(range.min, "min", facet, fractionDigits);
+	const max = rangeBound(range.max, "max", facet, fractionDigits);
 	const sides = [
 		min != null ? `${facet.field}:>=${min}` : null,
 		max != null ? `${facet.field}:<=${max}` : null,
@@ -99,8 +114,8 @@ function isoDate(seconds: number): string {
 	return new Date(seconds * 1000).toISOString().slice(0, 10);
 }
 
-function toCard(product: ProductDoc, query: ListingQuery): ProductCardView {
-	const price = product.minPrice ?? product.price ?? 0;
+function toCard(product: ProductDoc, query: ListingQuery, fractionDigits: number): ProductCardView {
+	const { price = 0, priceStop = null } = productPrices(product, fractionDigits);
 	const name = product.productName ?? "";
 	const references = Object.values(product.references ?? {})
 		.flat()
@@ -115,7 +130,7 @@ function toCard(product: ProductDoc, query: ListingQuery): ProductCardView {
 		name,
 		slug: product.slug,
 		price,
-		priceStop: product.maxPrice != null && product.maxPrice !== price ? product.maxPrice : null,
+		priceStop,
 		currency: product.currency ?? localeConfig.fallbackCurrency,
 		localeBcp47: resolveLocaleFromSlug(query.locale).bcp47,
 		image: product.media?.[0]?.url ?? "/placeholder.svg",
@@ -174,6 +189,7 @@ function toFacet(
 	count: FacetCount | undefined,
 	query: ListingQuery,
 	swatches: ReadonlyMap<string, Swatch>,
+	fractionDigits: number,
 ): FacetView | null {
 	if (!count || count.counts.length === 0) return null;
 	const display = displayOf(facet);
@@ -182,10 +198,11 @@ function toFacet(
 		// Bounds come from the engine's stats, which only a numeric field has
 		const { min, max } = count.stats ?? {};
 		if (min == null || max == null) return null;
+		const scale = facet.valueType === "money" ? 10 ** fractionDigits : 1;
 		const bounds =
 			facet.valueType === "date"
 				? { min: isoDate(min), max: isoDate(max) }
-				: { min: String(Math.floor(min)), max: String(Math.ceil(max)) };
+				: { min: String(Math.floor(min / scale)), max: String(Math.ceil(max / scale)) };
 		return { ...base, control: "range", values: [], bounds };
 	}
 	const selected = new Set(query.selections[facet.field] ?? []);
@@ -233,6 +250,7 @@ export function createSaleorSearchListingProvider({
 			const all = await settings();
 			const language = languageSettings(all, query.channel, query.locale);
 			if (!language) throw new Error(`Channel ${query.channel} has no search indexes yet`);
+			const { fractionDigits } = all.channels[query.channel]!;
 			const engine = await client(all.searchHost);
 			const { facets, sorts, ...params } = language.products;
 
@@ -298,7 +316,7 @@ export function createSaleorSearchListingProvider({
 				});
 			}
 			const rangeFilters = [...ranges].flatMap(
-				([field, range]) => rangeFilter(rangeFacets.get(field)!, range) ?? [],
+				([field, range]) => rangeFilter(rangeFacets.get(field)!, range, fractionDigits) ?? [],
 			);
 
 			const offered = sorts.filter((sort) => {
@@ -353,14 +371,14 @@ export function createSaleorSearchListingProvider({
 			}
 			return {
 				items: (products.grouped_hits ?? []).flatMap((group) =>
-					group.hits[0] ? [toCard(group.hits[0].document, query)] : [],
+					group.hits[0] ? [toCard(group.hits[0].document, query, fractionDigits)] : [],
 				),
 				// In the settings' order
 				facets: facets.flatMap(
 					(facet) =>
 						(facet === hierarchy
 							? toTree(facet, categories, counts, query, pageCategory, categoryHrefs)
-							: toFacet(facet, counts.get(facet.field), query, swatches)) ?? [],
+							: toFacet(facet, counts.get(facet.field), query, swatches, fractionDigits)) ?? [],
 				),
 				sorts: offered.map((sort) => sortIdOf(sort.id)!),
 				page: {

@@ -20,9 +20,11 @@ const CATALOG = Array.from({ length: 15 }, (_, index) => ({
 	productName: `Product ${index}`,
 	variantName: "M",
 	slug: `product-${index}`,
-	minPrice: 10 + index,
-	maxPrice: 10 + index,
+	// Minor units: 1099 is 10.99
+	minPrice: 1099 + index * 100,
+	maxPrice: 1099 + index * 100,
 	currency: "USD",
+	fractionDigits: 2,
 	media: [{ type: "IMAGE", url: `https://example.com/${index}.png` }],
 	references:
 		index === 0
@@ -47,6 +49,8 @@ const SETTINGS: SaleorSearchSettings = {
 	channels: {
 		"default-channel": {
 			defaultLanguage: "en",
+			currency: "USD",
+			fractionDigits: 2,
 			languages: {
 				en: {
 					indexes: { products: "en_products", categories: "en_categories" },
@@ -56,7 +60,7 @@ const SETTINGS: SaleorSearchSettings = {
 						facets: [
 							{ field: "categories.lvl0", label: "Category", display: "hierarchy" },
 							{ field: "inStock", label: "In stock", display: "boolean" },
-							{ field: "price", label: "Price", display: "range", valueType: "number" },
+							{ field: "price", label: "Price", display: "range", valueType: "money" },
 							{
 								field: "dates.release-date",
 								label: "Release Date",
@@ -91,7 +95,7 @@ const FACET_COUNTS = [
 		],
 	},
 	{ field_name: "colors", counts: [{ value: "blue", count: 4 }] },
-	{ field_name: "price", counts: [{ value: "10", count: 1 }], stats: { min: 9.99, max: 24.5 } },
+	{ field_name: "price", counts: [{ value: "10", count: 1 }], stats: { min: 999, max: 2450 } },
 	{
 		field_name: "dates.release-date",
 		counts: [
@@ -155,7 +159,7 @@ function stubClient(): Client {
 							hits: [{ document }],
 						})),
 						facet_counts: FACET_COUNTS.filter((count) => requested.has(count.field_name)).map((count) =>
-							priced && count.field_name === "price" ? { ...count, stats: { min: 20, max: 30 } } : count,
+							priced && count.field_name === "price" ? { ...count, stats: { min: 2000, max: 3000 } } : count,
 						),
 					};
 				},
@@ -255,19 +259,19 @@ describe("saleor-search listing provider", () => {
 			range: { price: { min: 0, max: 50 } },
 		});
 		expect(productSearch()?.filter_by).toBe(
-			"categoryIds:=[`c-tshirts`] && booleans.waterproof:=[true] && inStock:=[true] && dates.release-date:>=1646092800 && dates.release-date:<=1648771199 && price:>=0 && price:<=50",
+			"categoryIds:=[`c-tshirts`] && booleans.waterproof:=[true] && inStock:=[true] && dates.release-date:>=1646092800 && dates.release-date:<=1648771199 && price:>=0 && price:<=5000",
 		);
 		expect(result?.items[0]).toMatchObject({
 			href: "/en/default-channel/products/product-0",
-			price: 10,
+			price: 10.99,
 			references: [{ name: "CozyNest", href: "/en/default-channel/pages/cozynest" }],
 		});
 	});
 
 	it("takes range bounds from a search without the ranges, so a range can be widened", async () => {
 		calls.length = 0;
-		const result = await provider.load({ ...query, selections: { price: ["20..30"] } });
-		expect(productSearch()?.filter_by).toBe("price:>=20 && price:<=30");
+		const result = await provider.load({ ...query, selections: { price: ["19.99..30"] } });
+		expect(productSearch()?.filter_by).toBe("price:>=1999 && price:<=3000");
 		expect(helperSearch()?.filter_by).toBeUndefined();
 		expect(helperSearch()?.facet_by).toBe("price,dates.release-date");
 		expect(result?.facets.find((facet) => facet.id === "price")?.bounds).toEqual({ min: "9", max: "25" });

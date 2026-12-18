@@ -13,8 +13,8 @@ export type SearchFacet = {
 	field: string;
 	label: string;
 	display: "list" | "swatch" | "range" | "boolean" | "hierarchy" | (string & {});
-	/** `range` only: a `date` field holds Unix seconds. */
-	valueType?: "number" | "date" | (string & {});
+	/** `range` only: a `date` field holds Unix seconds, a `money` field minor units. */
+	valueType?: "number" | "date" | "money" | (string & {});
 };
 
 export type SearchSort = { id: string; label: string; sort_by: string };
@@ -38,8 +38,36 @@ export type SaleorSearchSettings = {
 	version: number;
 	updatedAt: string;
 	searchHost: string;
-	channels: Record<string, { defaultLanguage: string; languages: Record<string, LanguageSettings> }>;
+	channels: Record<string, ChannelSettings>;
 };
+
+export type ChannelSettings = {
+	defaultLanguage: string;
+	currency: string;
+	/** The currency's decimal places: prices are integer minor units. */
+	fractionDigits: number;
+	languages: Record<string, LanguageSettings>;
+};
+
+/** Prices are integer minor units: 199 with 2 fraction digits is 1.99. */
+export function fromMinorUnits(minor: number, fractionDigits: number): number {
+	return minor / 10 ** fractionDigits;
+}
+
+export function toMinorUnits(value: number, fractionDigits: number): number {
+	return Math.round(value * 10 ** fractionDigits);
+}
+
+/** A product's price range as the storefront shows it, in the currency's units. */
+export function productPrices(product: ProductDoc, channelFractionDigits: number) {
+	const digits = product.fractionDigits ?? channelFractionDigits;
+	const min = product.minPrice ?? product.price;
+	const max = product.maxPrice;
+	return {
+		price: min == null ? undefined : fromMinorUnits(min, digits),
+		priceStop: max == null || max === min ? undefined : fromMinorUnits(max, digits),
+	};
+}
 
 export type ReferenceDoc = {
 	name: string;
@@ -54,10 +82,12 @@ export type ProductDoc = DocumentSchema & {
 	productName?: string;
 	variantName?: string;
 	slug: string;
+	/** Prices are integer minor units of `currency`; see `fromMinorUnits`. */
 	price?: number;
 	minPrice?: number;
 	maxPrice?: number;
 	currency?: string;
+	fractionDigits?: number;
 	inStock?: boolean;
 	variantsCount?: number;
 	media?: Array<{ type?: string; url?: string }>;
@@ -93,7 +123,7 @@ export type CollectionDoc = DocumentSchema & {
 };
 
 /** What the browser search box needs: no filters or sort orders, those belong to listings. */
-export type SearchBoxConfig = { searchHost: string; language: LanguageSettings };
+export type SearchBoxConfig = { searchHost: string; language: LanguageSettings; fractionDigits: number };
 
 export const SALEOR_SEARCH_API_KEY = process.env.NEXT_PUBLIC_SALEOR_SEARCH_API_KEY ?? "";
 
