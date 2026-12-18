@@ -4,6 +4,7 @@ import { applyListingTtl } from "@/lib/saleor";
 import {
 	SALEOR_SEARCH_API_KEY,
 	saleorSearchClient,
+	searchOrExplain,
 	type CategoryDoc,
 	type SaleorSearchSettings,
 } from "@/lib/saleor-search";
@@ -19,7 +20,17 @@ export async function getSaleorSearchSettings(): Promise<SaleorSearchSettings> {
 	"use cache";
 	applyListingTtl();
 	const response = await fetch(`${SETTINGS_URL}?key=${encodeURIComponent(SALEOR_SEARCH_API_KEY)}`);
-	if (!response.ok) throw new Error(`Saleor Search settings: HTTP ${response.status}`);
+	// A failure throws, and a thrown error is not cached: the next request asks again
+	if (response.status === 401) {
+		throw new Error("Saleor Search: SALEOR_SEARCH_API_KEY is not a valid key (configuration error)");
+	}
+	if (response.status === 503) {
+		const retryAfter = response.headers.get("Retry-After");
+		throw new Error(
+			`Saleor Search: settings not built yet${retryAfter ? `, retry after ${retryAfter}s` : ""}`,
+		);
+	}
+	if (!response.ok) throw new Error(`Saleor Search: settings unavailable, HTTP ${response.status}`);
 	return (await response.json()) as SaleorSearchSettings;
 }
 
@@ -33,7 +44,9 @@ export async function getSaleorSearchCategories(searchHost: string, index: strin
 	const documents = saleorSearchClient(searchHost).collections<CategoryDoc>(index).documents();
 	const categories: CategoryDoc[] = [];
 	for (let page = 1; ; page++) {
-		const result = await documents.search({ q: "*", query_by: "categoryName", per_page: 100, page });
+		const result = await searchOrExplain(index, () =>
+			documents.search({ q: "*", query_by: "categoryName", per_page: 100, page }),
+		);
 		categories.push(...(result.hits ?? []).map((hit) => hit.document));
 		if (page * 100 >= result.found) return categories;
 	}

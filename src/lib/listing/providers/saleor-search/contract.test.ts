@@ -360,6 +360,28 @@ describe("saleor-search listing provider", () => {
 		expect(await provider.load({ ...query, surface: { kind: "collection", slug: "nope" } })).toBeNull();
 	});
 
+	it("names a 401 from the engine as a wrong index, and shows a rejected query as empty", async () => {
+		const failingWith = (httpStatus: number) =>
+			createSaleorSearchListingProvider({
+				settings: async () => SETTINGS,
+				categories: async () => CATEGORIES,
+				client: async () =>
+					({
+						collections: () => ({
+							documents: () => ({
+								search: async () => {
+									throw Object.assign(new Error(`HTTP ${httpStatus}`), { httpStatus });
+								},
+							}),
+						}),
+					}) as unknown as Client,
+			});
+		await expect(failingWith(401).load(query)).rejects.toThrow(/unknown index \(en_products\)/);
+		const rejected = await failingWith(400).load(query);
+		expect(rejected?.items).toEqual([]);
+		expect(rejected?.total).toEqual({ value: 0, exact: true });
+	});
+
 	it("serves all products without a query-only sort", async () => {
 		calls.length = 0;
 		const result = await provider.load({ ...query, surface: { kind: "all" } });

@@ -182,23 +182,43 @@ export function languageSettings(
 	);
 }
 
+/**
+ * Runs a search and names what a 401 means. The settings already loaded with this key, so the
+ * key is valid: the engine's "a valid x-typesense-api-key header must be sent" means the index.
+ */
+export async function searchOrExplain<T>(
+	indexes: string | readonly string[],
+	run: () => Promise<T>,
+): Promise<T> {
+	try {
+		return await run();
+	} catch (error) {
+		if ((error as { httpStatus?: number } | null)?.httpStatus === 401) {
+			throw new Error(
+				`Search: unknown index (${[indexes].flat().join(", ")}), or not this store's; use the index names from the settings`,
+				{ cause: error },
+			);
+		}
+		throw error;
+	}
+}
+
 /** Search box: products, categories, pages and collections matching the text, in one request. */
 export async function searchEverything(client: Client, language: LanguageSettings, q: string) {
 	// Display settings, not search parameters
 	const { facets: _facets, sorts: _sorts, attributes: _attributes, ...products } = language.products;
 	// A type the store doesn't index in this channel is left out
 	const types = (["categories", "pages", "collections"] as const).filter((type) => language.indexes[type]);
-	const { results } = await client.multiSearch.perform<DocumentSchema[]>(
-		{
-			searches: [
-				{ collection: language.indexes.products, ...products },
-				...types.map((type) => {
-					const { facets: _typeFacets, attributes: _typeAttributes, ...params } = language[type] ?? {};
-					return { collection: language.indexes[type]!, ...params, per_page: 5 };
-				}),
-			],
-		},
-		{ q },
+	const searches = [
+		{ collection: language.indexes.products, ...products },
+		...types.map((type) => {
+			const { facets: _typeFacets, attributes: _typeAttributes, ...params } = language[type] ?? {};
+			return { collection: language.indexes[type]!, ...params, per_page: 5 };
+		}),
+	];
+	const { results } = await searchOrExplain(
+		searches.map((search) => search.collection),
+		() => client.multiSearch.perform<DocumentSchema[]>({ searches }, { q }),
 	);
 	const [productResults, ...others] = results;
 	const documents = <T>(index: number) =>
