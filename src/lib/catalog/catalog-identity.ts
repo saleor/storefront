@@ -58,6 +58,18 @@ export function rewriteCatalogSuffixWithPrimarySlug(suffix: string, identity: Ca
 	return rewriteCatalogSuffixForLocaleSwitch(suffix, identity, "");
 }
 
+/**
+ * Query for the same page in another channel. A page cursor holds a position in the old channel's
+ * list (its prices, its products), so the new channel starts from the first page.
+ */
+export function searchParamsForChannelSwitch(searchParams: { toString(): string }): URLSearchParams {
+	const next = new URLSearchParams(searchParams.toString());
+	next.delete("cursor");
+	next.delete("direction");
+	next.delete("page");
+	return next;
+}
+
 export function appendSearchParams(
 	path: string,
 	searchParams: { toString(): string } | string | undefined,
