@@ -8,6 +8,7 @@ import {
 	appendSearchParams,
 	rewriteCatalogSuffixForLocaleSwitch,
 	safeLocaleSwitchSuffixWithoutIdentity,
+	searchParamsForChannelSwitch,
 } from "@/lib/catalog/catalog-identity";
 import { hasCartCookieForChannel } from "@/lib/cart-channel-cookie";
 import { writeBrowseLocaleCookieClient } from "@/lib/browse-locale";
@@ -65,7 +66,8 @@ export function useStorefrontRegionNavigation() {
 
 		// Drop query when we abandoned a detail URL (listing/home has no variant/filters meaning).
 		const keepQuery = Boolean(catalogIdentity) || suffix === (parsed?.suffix ?? "");
-		router.push(appendSearchParams(path, keepQuery ? searchParams : undefined));
+		const query = targetChannel === channel ? searchParams : searchParamsForChannelSwitch(searchParams);
+		router.push(appendSearchParams(path, keepQuery ? query : undefined));
 	}
 
 	function navigateToChannel(newChannel: string) {
@@ -82,7 +84,7 @@ export function useStorefrontRegionNavigation() {
 		}
 
 		const path = replaceStorefrontChannel(pathname, newChannel) ?? buildStorefrontPath(locale, newChannel);
-		router.push(appendSearchParams(path, searchParams));
+		router.push(appendSearchParams(path, searchParamsForChannelSwitch(searchParams)));
 	}
 
 	return { locale, channel, navigateToLocale, navigateToChannel };
