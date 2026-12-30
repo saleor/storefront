@@ -31,6 +31,27 @@ export function getCheckoutPayAmount(checkout: CheckoutWithTotal): number | null
 	return amount;
 }
 
+// Stripe charge amounts differ from display precision. ISK and UGX still use
+// two-digit API amounts. HUF and TWD have separate payout rules.
+// https://docs.stripe.com/currencies#zero-decimal
+const stripeZeroDecimalCurrencies = new Set([
+	"BIF",
+	"CLP",
+	"DJF",
+	"GNF",
+	"JPY",
+	"KMF",
+	"KRW",
+	"MGA",
+	"PYG",
+	"RWF",
+	"VND",
+	"VUV",
+	"XAF",
+	"XOF",
+	"XPF",
+]);
+
 /** Stripe Elements `amount` in minor units — must be > 0 or Stripe throws. */
 export function getCheckoutPayAmountInCents(checkout: CheckoutWithTotal): number | null {
 	const amount = getCheckoutPayAmount(checkout);
@@ -39,8 +60,14 @@ export function getCheckoutPayAmountInCents(checkout: CheckoutWithTotal): number
 		return null;
 	}
 
-	const cents = Math.round(amount * 100);
-	return cents > 0 ? cents : null;
+	const currency = getCheckoutPayCurrency(checkout)?.toUpperCase();
+	if (!currency) {
+		return null;
+	}
+
+	const multiplier = stripeZeroDecimalCurrencies.has(currency) ? 1 : 100;
+	const minorUnits = Math.round(amount * multiplier);
+	return minorUnits > 0 ? minorUnits : null;
 }
 
 /** True when checkout total is exactly zero (e.g. 100% discount) — no card charge needed. */

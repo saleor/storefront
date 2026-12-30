@@ -26,6 +26,21 @@ describe("getCheckoutPayAmountInCents", () => {
 		);
 	});
 
+	it.each([
+		["JPY", 500, 500],
+		["vnd", 35000, 35000],
+		["KRW", 1200, 1200],
+		["ISK", 500, 50000],
+		["UGX", 500, 50000],
+		["HUF", 2.5, 250],
+	])("uses Stripe charge units for %s", (currency, amount, expected) => {
+		expect(getCheckoutPayAmountInCents({ totalPrice: { gross: { amount, currency } } })).toBe(expected);
+	});
+
+	it("returns null when the currency is missing", () => {
+		expect(getCheckoutPayAmountInCents({ totalPrice: { gross: { amount: 10, currency: "" } } })).toBeNull();
+	});
+
 	it("returns null for zero totals", () => {
 		expect(getCheckoutPayAmountInCents({ totalPrice: { gross: { amount: 0, currency: "USD" } } })).toBeNull();
 	});
